@@ -49,7 +49,7 @@ func TestMenuSectionOperations(t *testing.T) {
 	defer pool.Close()
 
 	// Apply migrations
-	err := goose.UpTo(stdlib.OpenDBFromPool(pool), "./", 0002)
+	err := goose.Up(stdlib.OpenDBFromPool(pool), "./")
 	require.NoError(t, err)
 
 	t.Run("CreateMenuSectionWithTags", func(t *testing.T) {

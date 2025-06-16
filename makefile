@@ -33,3 +33,6 @@ test:
 lint:
 	@echo "Start linters..."
 	@golangci-lint run ./... && echo "All linters have run successfully"
+
+migrate-create:
+	goose -dir migrations create "menu_blocks" sql
