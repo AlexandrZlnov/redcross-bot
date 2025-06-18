@@ -34,5 +34,14 @@ lint:
 	@echo "Start linters..."
 	@golangci-lint run ./... && echo "All linters have run successfully"
 
-migrate-create:
-	goose -dir migrations create "menu_blocks" sql
+# Путь к папке с миграциями
+MIGRATIONS_FOLDER=./migrations
+
+.PHONY: create-migration
+create-migration:
+	@if [ -z "$(NAME)" ]; then \
+		echo "Error: NAME is not set. Usage: make create-migration NAME=short_description"; \
+		exit 1; \
+	else \
+		goose -dir $(MIGRATIONS_FOLDER) create $(NAME) sql; \
+	fi
