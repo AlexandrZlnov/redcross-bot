@@ -16,7 +16,7 @@ WORKDIR /app
 
 COPY --from=builder /app/rrc-bot /app/rrc-bot
 
-COPY --from=builder /app/app/cfg.yaml /app/app/cfg.yaml
+COPY --from=builder /app/internal/config/config.prod.yaml /app/internal/config/config.prod.yaml
 
 EXPOSE 8080
 
