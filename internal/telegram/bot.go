@@ -1,6 +1,8 @@
 package telegram
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -9,7 +11,15 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func Start(cfg *config.Config) {
+func handleUpdate(bot *tgbotapi.BotAPI, update tgbotapi.Update) {
+	if update.Message != nil && update.Message.Text == "/start" {
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Добро пожаловать в нашу команду! Выберите раздел...")
+		if _, err := bot.Send(msg); err != nil {
+			log.Printf("Failed to send message: %v", err)
+		}
+	}
+}
+func Start(ctx context.Context, cfg *config.Config) {
 	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
 	if err != nil {
 		log.Fatalf("Failed to create Telegram bot: %v", err)
@@ -32,17 +42,23 @@ func Start(cfg *config.Config) {
 
 	updates := bot.ListenForWebhook("/telegram/webhook")
 
+	srv := &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)}
 	go func() {
-		err := http.ListenAndServe(cfg.Server.Host+":"+string(rune(cfg.Server.Port)), nil)
-		if err != nil {
-			log.Fatalf("HTTP server failed: %v", err)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("HTTP server ListenAndServe error: %v", err)
 		}
 	}()
 
-	for update := range updates {
-		if update.Message != nil && update.Message.Text == "/start" {
-			msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Добро пожаловать в нашу команду! Выберите раздел...")
-			bot.Send(msg)
+	for {
+		select {
+		case <-ctx.Done():
+			log.Println("Telegram service stopping...")
+			if err := srv.Shutdown(context.Background()); err != nil {
+				log.Printf("HTTP server Shutdown error: %v", err)
+			}
+			return
+		case update := <-updates:
+			handleUpdate(bot, update)
 		}
 	}
 
