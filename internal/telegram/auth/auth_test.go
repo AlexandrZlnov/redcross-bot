@@ -1,0 +1,80 @@
+package auth
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	"rrc-bot/internal/logger"
+
+	"github.com/stretchr/testify/assert"
+	"golang.org/x/crypto/bcrypt"
+)
+
+type mockRepository struct {
+	users map[string]User
+}
+
+func (m *mockRepository) GetUser(username string) (User, error) {
+	user, exists := m.users[username]
+	if !exists {
+		return User{}, errors.New("user not found")
+	}
+	return user, nil
+}
+
+func (m *mockRepository) SaveUserRefreshToken(user User) error {
+	m.users[user.Username] = user
+	return nil
+}
+
+func TestAuthService(t *testing.T) {
+	logger.Init()
+
+	cfg := &JWTConfig{
+		JWTSecret:     "test_secret",
+		AccessExpire:  15 * time.Minute,
+		RefreshExpire: 7 * 24 * time.Hour,
+	}
+
+	repo := &mockRepository{users: make(map[string]User)}
+
+	service := NewAuthService(repo, cfg)
+
+	password := "testpass"
+	hashedPass, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		t.Fatalf("Failed to hash password: %v", err)
+	}
+
+	repo.users["testuser"] = User{
+		Username:     "testuser",
+		PasswordHash: string(hashedPass),
+		RefreshToken: "test_refresh_token",
+	}
+
+	t.Run("successful authentication", func(t *testing.T) {
+		tokens, err := service.Authenticate("testuser", password)
+		assert.NoError(t, err)
+		assert.NotEmpty(t, tokens.AccessToken)
+		assert.NotEmpty(t, tokens.RefreshToken)
+	})
+
+	t.Run("invalid password", func(t *testing.T) {
+		_, err := service.Authenticate("testuser", "wrongpass")
+		assert.Error(t, err)
+	})
+
+	t.Run("successful refresh", func(t *testing.T) {
+		tokens, _ := service.Authenticate("testuser", password)
+		if !assert.NoError(t, err) {
+			return
+		}
+
+		newTokens, err := service.RefreshToken("testuser", tokens.RefreshToken)
+		assert.NoError(t, err)
+		assert.NotEmpty(t, newTokens.AccessToken)
+		assert.NotEmpty(t, newTokens.RefreshToken)
+	})
+
+}

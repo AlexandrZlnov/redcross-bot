@@ -1,0 +1,32 @@
+server:
+  port: 8080
+  host: 0.0.0.0
+
+postgres:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  dbname: rrc-bot
+
+telegram:
+  bot_token: 1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZ
+  webhook_url: https://your-domain.com/telegram/webhook
+
+logger:
+  level: debug
+  format: json
+  output: stdout
+
+cron:
+  schedule: "0 0 * * *"
+  timezone: "UTC"
+
+audit:
+  enabled: true
+  retention_days: 30
+
+auth:
+  jwt_secret: "secret_key"
+  access_expire_min: 30
+  refresh_expire_hour: 240
