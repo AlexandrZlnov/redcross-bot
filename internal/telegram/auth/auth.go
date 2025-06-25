@@ -148,3 +148,22 @@ func (s *AuthService) generateToken(username string, experation time.Duration) (
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString([]byte(s.config.JWTSecret))
 }
+
+// Logout invalidates the user's refresh token
+func (s *AuthService) Logout(username string) error {
+	logger.Debug("Logging out user", "username", username)
+	user, err := s.repo.GetUser(username)
+	if err != nil {
+		logger.Error("User not found for logout", err, "username", username)
+		return errors.New("user not found")
+	}
+
+	user.RefreshToken = "" // сбрасываем refresh token
+	if err := s.repo.SaveUserRefreshToken(user); err != nil {
+		logger.Error("Failed to invalidate refresh token", err, "username", username)
+		return errors.New("failed to invalidate refresh token")
+	}
+
+	logger.Info("User logged out successfully", "username", username)
+	return nil
+}

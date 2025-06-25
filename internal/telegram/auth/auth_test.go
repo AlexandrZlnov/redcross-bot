@@ -76,5 +76,16 @@ func TestAuthService(t *testing.T) {
 		assert.NotEmpty(t, newTokens.AccessToken)
 		assert.NotEmpty(t, newTokens.RefreshToken)
 	})
+	t.Run("successful logout", func(t *testing.T) {
+		repo.users["testuser"] = User{
+			Username:     "testuser",
+			PasswordHash: string(hashedPass),
+			RefreshToken: "logout_refresh_token",
+		}
+
+		err := service.Logout("testuser")
+		assert.NoError(t, err)
+		assert.Equal(t, "", repo.users["testuser"].RefreshToken)
+	})
 
 }
