@@ -158,7 +158,7 @@ func (s *AuthService) Logout(username string) error {
 		return errors.New("user not found")
 	}
 
-	user.RefreshToken = "" // сбрасываем refresh token
+	user.RefreshToken = ""
 	if err := s.repo.SaveUserRefreshToken(user); err != nil {
 		logger.Error("Failed to invalidate refresh token", err, "username", username)
 		return errors.New("failed to invalidate refresh token")
