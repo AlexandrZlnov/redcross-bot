@@ -28,6 +28,16 @@ func (m *mockRepository) SaveUserRefreshToken(user User) error {
 	return nil
 }
 
+func (m *mockRepository) InvalidateUserTokens(username string) error {
+	user, exists := m.users[username]
+	if !exists {
+		return errors.New("user not found")
+	}
+	user.RefreshToken = ""
+	m.users[username] = user
+	return nil
+}
+
 func TestAuthService(t *testing.T) {
 	logger.Init()
 
@@ -76,16 +86,29 @@ func TestAuthService(t *testing.T) {
 		assert.NotEmpty(t, newTokens.AccessToken)
 		assert.NotEmpty(t, newTokens.RefreshToken)
 	})
+
 	t.Run("successful logout", func(t *testing.T) {
-		repo.users["testuser"] = User{
-			Username:     "testuser",
+		repo.users["logoutuser"] = User{
+			Username:     "logoutuser",
 			PasswordHash: string(hashedPass),
 			RefreshToken: "logout_refresh_token",
 		}
 
-		err := service.Logout("testuser")
+		err := service.Logout("logoutuser", "logout_refresh_token")
 		assert.NoError(t, err)
-		assert.Equal(t, "", repo.users["testuser"].RefreshToken)
+		assert.Equal(t, "", repo.users["logoutuser"].RefreshToken)
+	})
+
+	t.Run("logout with invalid refresh token", func(t *testing.T) {
+		repo.users["logoutuser2"] = User{
+			Username:     "logoutuser2",
+			PasswordHash: string(hashedPass),
+			RefreshToken: "real_token",
+		}
+
+		err := service.Logout("logoutuser2", "fake_token")
+		assert.Error(t, err)
+		assert.Equal(t, "real_token", repo.users["logoutuser2"].RefreshToken)
 	})
 
 }

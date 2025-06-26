@@ -62,3 +62,16 @@ func (r *PostgresRepository) SaveUserRefreshToken(user User) error {
 
 	return err
 }
+func (r *PostgresRepository) InvalidateUserTokens(username string) error {
+	query := `
+		UPDATE users
+		SET refresh_token = '', password_hash = password_hash, updated_at = NOW()
+		WHERE username = $1
+	`
+
+	_, err := r.db.ExecContext(context.Background(), query, username)
+	if err != nil {
+		logger.Error("Failed to invalidate tokens in DB", err, "username", username)
+	}
+	return err
+}
