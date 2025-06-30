@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/models"
 
 	"github.com/google/uuid"
@@ -24,6 +25,7 @@ func NewMenuRepo(db *pgxpool.Pool) *MenuRepo {
 func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSectionCreateParams) (*models.MenuSection, error) {
 	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
+		logger.Error("failed to begin transaction", err, "method", "CreateMenuSection")
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
@@ -49,21 +51,25 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 		now,
 	)
 	if err != nil {
+		logger.Error("failed to insert menu section", err, "method", "CreateMenuSection")
 		return nil, fmt.Errorf("failed to insert menu section: %w", err)
 	}
 
 	if len(params.Tags) > 0 {
 		tagIDs, err := r.getOrCreateTagIDs(ctx, tx, params.Tags)
 		if err != nil {
+			logger.Error("failed to get or create tag IDs", err, "method", "CreateMenuSection")
 			return nil, err
 		}
 
 		if err := r.linkTagsToSection(ctx, tx, sectionID, tagIDs); err != nil {
+			logger.Error("failed to link tags to section", err, "method", "CreateMenuSection")
 			return nil, err
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
+		logger.Error("failed to commit transaction", err, "method", "CreateMenuSection")
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
@@ -90,6 +96,7 @@ func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []stri
 	`
 	rows, err := tx.Query(ctx, query, tags)
 	if err != nil {
+		logger.Error("failed to insert tags", err, "method", "getOrCreateTagIDs")
 		return nil, fmt.Errorf("failed to insert tags: %w", err)
 	}
 	defer rows.Close()
@@ -97,6 +104,7 @@ func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []stri
 	for rows.Next() {
 		var id int
 		if err := rows.Scan(&id); err != nil {
+			logger.Error("failed to scan tag ID", err, "method", "getOrCreateTagIDs")
 			return nil, fmt.Errorf("failed to scan tag ID: %w", err)
 		}
 		ids = append(ids, id)
@@ -107,6 +115,7 @@ func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []stri
 		query = "SELECT id FROM tags WHERE name = ANY($1)"
 		rows, err = tx.Query(ctx, query, tags)
 		if err != nil {
+			logger.Error("failed to get tag IDs", err, "method", "getOrCreateTagIDs")
 			return nil, fmt.Errorf("failed to get tag IDs: %w", err)
 		}
 		defer rows.Close()
@@ -115,6 +124,7 @@ func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []stri
 		for rows.Next() {
 			var id int
 			if err := rows.Scan(&id); err != nil {
+				logger.Error("failed to scan existing tag ID", err, "method", "getOrCreateTagIDs")
 				return nil, fmt.Errorf("failed to scan existing tag ID: %w", err)
 			}
 			ids = append(ids, id)
@@ -122,6 +132,7 @@ func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []stri
 	}
 
 	if len(ids) != len(tags) {
+		logger.Error("tag count mismatch after processing", errors.New("tag count mismatch"), "method", "getOrCreateTagIDs")
 		return nil, errors.New("tag count mismatch after processing")
 	}
 
@@ -135,6 +146,7 @@ func (r *MenuRepo) linkTagsToSection(ctx context.Context, tx pgx.Tx, sectionID u
 	`
 	_, err := tx.Exec(ctx, query, sectionID, tagIDs)
 	if err != nil {
+		logger.Error("failed to link tags to section", err, "method", "linkTagsToSection")
 		return fmt.Errorf("failed to link tags to section: %w", err)
 	}
 	return nil
