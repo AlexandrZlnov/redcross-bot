@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -35,7 +36,7 @@ type JWTConfig struct {
 type Repository interface {
 	GetUser(username string) (User, error)
 	SaveUserRefreshToken(user User) error
-	InvalidateUserTokens(username string) error
+	InvalidateUserTokens(ctx context.Context, username string) error
 }
 
 type User struct {
@@ -151,7 +152,7 @@ func (s *AuthService) generateToken(username string, experation time.Duration) (
 }
 
 // Logout invalidates the user's refresh token
-func (s *AuthService) Logout(username, refreshToken string) error {
+func (s *AuthService) Logout(ctx context.Context, username, refreshToken string) error {
 	logger.Debug("Logging out user", "username", username)
 	user, err := s.repo.GetUser(username)
 	if err != nil {
@@ -162,7 +163,7 @@ func (s *AuthService) Logout(username, refreshToken string) error {
 		logger.Warn("Invalid refresh token for logout", "username", username)
 		return errors.New("invalid refresh token")
 	}
-	if err := s.repo.InvalidateUserTokens(username); err != nil {
+	if err := s.repo.InvalidateUserTokens(ctx, username); err != nil {
 		logger.Error("Failed to invalidate tokens in repo", err, "username", username)
 		return errors.New("failed to invalidate tokens")
 	}

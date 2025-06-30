@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -28,7 +29,7 @@ func (m *mockRepository) SaveUserRefreshToken(user User) error {
 	return nil
 }
 
-func (m *mockRepository) InvalidateUserTokens(username string) error {
+func (m *mockRepository) InvalidateUserTokens(ctx context.Context, username string) error {
 	user, exists := m.users[username]
 	if !exists {
 		return errors.New("user not found")
@@ -94,7 +95,7 @@ func TestAuthService(t *testing.T) {
 			RefreshToken: "logout_refresh_token",
 		}
 
-		err := service.Logout("logoutuser", "logout_refresh_token")
+		err := service.Logout(context.Background(), "logoutuser", "logout_refresh_token")
 		assert.NoError(t, err)
 		assert.Equal(t, "", repo.users["logoutuser"].RefreshToken)
 	})
@@ -106,7 +107,7 @@ func TestAuthService(t *testing.T) {
 			RefreshToken: "real_token",
 		}
 
-		err := service.Logout("logoutuser2", "fake_token")
+		err := service.Logout(context.Background(), "logoutuser2", "fake_token")
 		assert.Error(t, err)
 		assert.Equal(t, "real_token", repo.users["logoutuser2"].RefreshToken)
 	})
