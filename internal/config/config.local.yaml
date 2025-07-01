@@ -11,7 +11,8 @@ postgres:
 
 telegram:
   bot_token: 1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZ
-  webhook_url:  https://your-domain.com/telegram/webhook
+  webhook_url: https://your-domain.com/telegram/webhook
+  admin_chat_id: 1234567890
 
 logger:
   level: debug

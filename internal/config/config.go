@@ -36,8 +36,9 @@ type PostgresConfig struct {
 }
 
 type TelegramConfig struct {
-	BotToken   string `mapstructure:"bot_token"`
-	WebhookURL string `mapstructure:"webhook_url"`
+	BotToken    string `mapstructure:"bot_token"`
+	WebhookURL  string `mapstructure:"webhook_url"`
+	AdminChatID int64  `mapstructure:"admin_chat_id"`
 }
 
 type LoggerConfig struct {
@@ -104,6 +105,9 @@ func (c *Config) ValidateConfig() error {
 	}
 	if c.Telegram.WebhookURL == "" {
 		return fmt.Errorf("telegram webhook URL not specified")
+	}
+	if c.Telegram.AdminChatID <= 0 {
+		return fmt.Errorf("invalid admin chat ID: %d", c.Telegram.AdminChatID)
 	}
 	if c.Logger.Level == "" || c.Logger.Format == "" || c.Logger.Output == "" {
 		return fmt.Errorf("logging parameters not specified")
