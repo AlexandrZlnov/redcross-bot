@@ -1,0 +1,154 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"rrc-bot/internal/logger"
+	"rrc-bot/internal/menu/models"
+	"rrc-bot/internal/menu/repository"
+	"strings"
+	"unicode"
+
+	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"github.com/google/uuid"
+)
+
+type MenuHandler struct {
+	repo *repository.MenuRepo
+	bot  *tgbotapi.BotAPI
+}
+
+func NewMenuHandler(repo *repository.MenuRepo, bot *tgbotapi.BotAPI) *MenuHandler {
+	return &MenuHandler{repo: repo, bot: bot}
+}
+
+func (h *MenuHandler) HandleCreateSection(ctx context.Context, update tgbotapi.Update) {
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "")
+	params, err := parseCreateParams(update.Message.Text)
+	if err != nil {
+		logger.Error("Ошибка формата при парсинге параметров", err, "text", update.Message.Text)
+		msg.Text = "Ошибка формата: " + err.Error()
+		h.bot.Send(msg)
+		return
+	}
+
+	section, err := h.repo.CreateMenuSection(ctx, params)
+	if err != nil {
+		logger.Error("Ошибка создания секции", err, "params", params)
+		msg.Text = "Ошибка создания: " + err.Error()
+		h.bot.Send(msg)
+		return
+	}
+
+	response, _ := json.MarshalIndent(section, "", "  ")
+	msg.Text = "Секция создана:\n" + string(response)
+	h.bot.Send(msg)
+}
+
+func parseCreateParams(text string) (models.MenuSectionCreateParams, error) {
+	params := models.MenuSectionCreateParams{}
+
+	cleaned := strings.TrimSpace(strings.TrimPrefix(text, "/create_section"))
+	if cleaned == text {
+		err := fmt.Errorf("команда не содержит параметров")
+		logger.Error("Ошибка: команда не содержит параметров", err, "text", text)
+		return params, err
+	}
+
+	// Разбиваем на ключ-значение
+	pairs, err := splitKeyValuePairs(cleaned)
+	if err != nil {
+		logger.Error("Ошибка разбора ключ-значение", err, "input", cleaned)
+		return params, err
+	}
+
+	for key, value := range pairs {
+		switch strings.ToLower(key) {
+		case "title":
+			params.Title = value
+		case "description":
+			params.Description = value
+		case "text_content":
+			params.TextContent = []byte(value)
+		case "link":
+			params.Link = value
+		case "parent_id":
+			if value == "null" {
+				params.ParentID = nil
+			} else {
+				id, err := uuid.Parse(value)
+				if err != nil {
+					logger.Error("Неверный формат parent_id", err, "value", value)
+					return params, fmt.Errorf("неверный формат parent_id: %w", err)
+				}
+				params.ParentID = &id
+			}
+		case "tags":
+			params.Tags = splitTags(value)
+		default:
+			err := fmt.Errorf("неизвестный параметр: %s", key)
+			logger.Error("Неизвестный параметр", err, "key", key, "value", value)
+			return params, err
+		}
+	}
+
+	// Валидация обязательных полей
+	if params.Title == "" {
+		err := fmt.Errorf("обязательный параметр 'title' отсутствует")
+		logger.Error("Отсутствует обязательный параметр title", err)
+		return params, err
+	}
+
+	return params, nil
+}
+
+func splitKeyValuePairs(input string) (map[string]string, error) {
+	result := make(map[string]string)
+	quoted := false
+	current := ""
+	key := ""
+	lastChar := ' '
+
+	for _, char := range input {
+		switch {
+		case char == '"' && lastChar != '\\':
+			quoted = !quoted
+		case char == '=' && !quoted && key == "":
+			key = strings.TrimSpace(current)
+			current = ""
+		case unicode.IsSpace(char) && !quoted:
+			if key != "" && current != "" {
+				result[key] = strings.TrimSpace(current)
+				key = ""
+				current = ""
+			}
+		default:
+			current += string(char)
+		}
+		lastChar = char
+	}
+
+	if key != "" {
+		result[key] = strings.TrimSpace(current)
+	} else if current != "" {
+		err := fmt.Errorf("неполная пара ключ-значение")
+		logger.Error("Ошибка: неполная пара ключ-значение", err, "input", input)
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func splitTags(input string) []string {
+	tags := strings.Split(input, ",")
+	result := make([]string, 0, len(tags))
+
+	for _, tag := range tags {
+		if cleaned := strings.TrimSpace(tag); cleaned != "" {
+			result = append(result, cleaned)
+		}
+	}
+
+	return result
+}
