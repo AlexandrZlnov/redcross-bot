@@ -2,7 +2,10 @@ package http
 
 import (
 	"net/http"
+	"rrc-bot/internal/telegram/auth"
 	"strings"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 // SetupRouter configures all routes for the application
@@ -10,6 +13,14 @@ func (h *Handler) SetupRouter() http.Handler {
 	mux := http.NewServeMux()
 
 	// Menu routes
+	mux.HandleFunc("/admin/messages", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		h.GetAdminMessages(w, r)
+	})
+
 	mux.HandleFunc("/admin/menu-blocks", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -105,7 +116,7 @@ func (h *Handler) SetupRouter() http.Handler {
 	})
 
 	// Add middleware
-	handler := h.recoveryMiddleware(h.loggingMiddleware(mux))
+	handler := h.recoveryMiddleware(h.loggingMiddleware(h.authMiddleware(mux)))
 	return handler
 }
 
@@ -125,6 +136,28 @@ func (h *Handler) recoveryMiddleware(next http.Handler) http.Handler {
 				respondWithError(w, http.StatusInternalServerError, "Internal server error")
 			}
 		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (h *Handler) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
+			respondWithError(w, http.StatusUnauthorized, "Missing or invalid Authorization header")
+			return
+		}
+		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
+
+		claims := &auth.Claims{}
+		token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
+			return []byte(h.jwtSecret), nil
+		})
+		if err != nil || !token.Valid {
+			respondWithError(w, http.StatusUnauthorized, "Invalid token")
+			return
+		}
+
 		next.ServeHTTP(w, r)
 	})
 }
