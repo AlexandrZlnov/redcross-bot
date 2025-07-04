@@ -3,6 +3,7 @@ package telegram
 import (
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
+	"strings"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -20,6 +21,17 @@ func HandleUpdate(bot *tgbotapi.BotAPI, update tgbotapi.Update, service *usecase
 		handleStart(bot, update, service)
 	default:
 		// TODO: Handle other commands or messages
+	}
+
+	// Обработка команд с префиксами
+	switch {
+	case strings.HasPrefix(update.Message.Text, "/create_section"):
+		handler.HandleCreateSection(ctx, update)
+		return
+
+	case strings.HasPrefix(update.Message.Text, "/update_section"):
+		handler.HandleUpdateSection(ctx, update)
+		return
 	}
 }
 

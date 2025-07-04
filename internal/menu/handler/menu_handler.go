@@ -103,6 +103,90 @@ func parseCreateParams(text string) (models.MenuSectionCreateParams, error) {
 	return params, nil
 }
 
+func (h *MenuHandler) HandleUpdateSection(ctx context.Context, update tgbotapi.Update) {
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "")
+
+	sectionID, params, err := parseUpdateParams(update.Message.Text)
+	if err != nil {
+		logger.Error("Failed to parse update parameters", err, "text", update.Message.Text)
+		msg.Text = "Ошибка формата: " + err.Error()
+		h.bot.Send(msg)
+		return
+	}
+
+	section, err := h.repo.UpdateMenuSection(ctx, sectionID, params)
+	if err != nil {
+		logger.Error("Failed to update section", err, "section_id", sectionID)
+		msg.Text = "Ошибка при обновлении: " + err.Error()
+		h.bot.Send(msg)
+		return
+	}
+
+	response, _ := json.MarshalIndent(section, "", "  ")
+	msg.Text = "Секция успешно обновлена:\n" + string(response)
+	h.bot.Send(msg)
+}
+
+func parseUpdateParams(text string) (uuid.UUID, models.MenuSectionUpdateParams, error) {
+	var params models.MenuSectionUpdateParams
+	var sectionID uuid.UUID
+
+	cleaned := strings.TrimSpace(strings.TrimPrefix(text, "/update_section"))
+	if cleaned == text {
+		err := fmt.Errorf("команда не содержит параметров")
+		logger.Error("Missing update parameters", err, "text", text)
+		return sectionID, params, err
+	}
+
+	pairs, err := splitKeyValuePairs(cleaned)
+	if err != nil {
+		logger.Error("Failed to parse key-value pairs", err, "input", cleaned)
+		return sectionID, params, err
+	}
+
+	for key, value := range pairs {
+		switch strings.ToLower(key) {
+		case "id":
+			parsedID, err := uuid.Parse(value)
+			if err != nil {
+				logger.Error("Invalid UUID format for 'id'", err, "value", value)
+				return sectionID, params, fmt.Errorf("неверный формат id: %w", err)
+			}
+			sectionID = parsedID
+
+		case "title":
+			params.Title = &value
+
+		case "description":
+			params.Description = &value
+
+		case "text_content":
+			b := []byte(value)
+			params.TextContent = &b
+
+		case "link":
+			params.Link = &value
+
+		case "tags":
+			tags := splitTags(value)
+			params.Tags = &tags
+
+		default:
+			err := fmt.Errorf("неизвестный параметр: %s", key)
+			logger.Error("Unknown parameter in update", err, "key", key, "value", value)
+			return sectionID, params, err
+		}
+	}
+
+	if sectionID == uuid.Nil {
+		err := fmt.Errorf("отсутствует обязательный параметр 'id'")
+		logger.Error("Missing 'id' in update command", err)
+		return sectionID, params, err
+	}
+
+	return sectionID, params, nil
+}
+
 func splitKeyValuePairs(input string) (map[string]string, error) {
 	result := make(map[string]string)
 	quoted := false

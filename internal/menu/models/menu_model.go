@@ -26,3 +26,11 @@ type MenuSectionCreateParams struct {
 	Link        string
 	Tags        []string
 }
+
+type MenuSectionUpdateParams struct {
+	Title       *string
+	Description *string
+	TextContent *[]byte
+	Link        *string
+	Tags        *[]string
+}

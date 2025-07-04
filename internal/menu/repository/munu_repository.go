@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"rrc-bot/internal/logger"
@@ -150,4 +151,80 @@ func (r *MenuRepo) linkTagsToSection(ctx context.Context, tx pgx.Tx, sectionID u
 		return fmt.Errorf("failed to link tags to section: %w", err)
 	}
 	return nil
+}
+
+func (r *MenuRepo) UpdateMenuSection(ctx context.Context, id uuid.UUID, params models.MenuSectionUpdateParams) (*models.MenuSection, error) {
+	tx, err := r.db.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		logger.Error("failed to begin transaction", err, "method", "UpdateMenuSection")
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	setParts := []string{}
+	args := []interface{}{}
+	argIndex := 1
+
+	if params.Title != nil {
+		setParts = append(setParts, fmt.Sprintf("title = $%d", argIndex))
+		args = append(args, *params.Title)
+		argIndex++
+	}
+	if params.Description != nil {
+		setParts = append(setParts, fmt.Sprintf("description = $%d", argIndex))
+		args = append(args, *params.Description)
+		argIndex++
+	}
+	if params.TextContent != nil {
+		setParts = append(setParts, fmt.Sprintf("text_content = $%d", argIndex))
+		args = append(args, *params.TextContent)
+		argIndex++
+	}
+	if params.Link != nil {
+		setParts = append(setParts, fmt.Sprintf("link = $%d", argIndex))
+		args = append(args, *params.Link)
+		argIndex++
+	}
+
+	now := time.Now().UTC()
+	setParts = append(setParts, fmt.Sprintf("updated_at = $%d", argIndex))
+	args = append(args, now)
+	argIndex++
+
+	if len(setParts) > 0 {
+		query := fmt.Sprintf(`
+			UPDATE menu_sections
+			SET %s
+			WHERE id = $%d
+		`, strings.Join(setParts, ", "), argIndex)
+		args = append(args, id)
+
+		if _, err := tx.Exec(ctx, query, args...); err != nil {
+			logger.Error("failed to update menu section", err, "method", "UpdateMenuSection", "section_id", id)
+			return nil, fmt.Errorf("failed to update menu section: %w", err)
+		}
+	}
+
+	if params.Tags != nil && len(*params.Tags) > 0 {
+		tagIDs, err := r.getOrCreateTagIDs(ctx, tx, *params.Tags)
+		if err != nil {
+			logger.Error("failed to get or create tag IDs", err, "method", "UpdateMenuSection", "section_id", id)
+			return nil, err
+		}
+
+		if err := r.linkTagsToSection(ctx, tx, id, tagIDs); err != nil {
+			logger.Error("failed to link new tags to section", err, "method", "UpdateMenuSection", "section_id", id)
+			return nil, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		logger.Error("failed to commit update transaction", err, "method", "UpdateMenuSection", "section_id", id)
+		return nil, fmt.Errorf("failed to commit update: %w", err)
+	}
+
+	return &models.MenuSection{
+		ID:        id,
+		UpdatedAt: now,
+	}, nil
 }
