@@ -6,8 +6,9 @@ CREATE TABLE menu_sections (
                                parent_id UUID REFERENCES menu_sections(id) ON DELETE CASCADE,
                                title VARCHAR(255) NOT NULL,
                                description TEXT,
-                               text_content JSONB,
+                               content TEXT,
                                link TEXT,
+                               is_searchable BOOLEAN NOT NULL DEFAULT false,
                                created_at TIMESTAMP DEFAULT NOW(),
                                updated_at TIMESTAMP DEFAULT NOW()
 );

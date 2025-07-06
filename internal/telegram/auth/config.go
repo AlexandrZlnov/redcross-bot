@@ -19,9 +19,6 @@ func LoadAuthConfig() (*AuthConfig, error) {
 	viper.SetConfigName("cfg")
 	viper.SetConfigType("yaml")
 	viper.AddConfigPath("../../../app") // заменить на переменную или добавить флаг с дефолтным значением при запуске ar configDir = flag.String("config", "./app", "Path to config dir")
-	//viper.AutomaticEnv()
-	//viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-
 	viper.SetDefault("auth.access_expire_min", 30*time.Minute)
 	viper.SetDefault("auth.access_expire_hour", 240*time.Hour)
 

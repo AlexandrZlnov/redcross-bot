@@ -1,0 +1,199 @@
+### Получить все блоки меню
+GET http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+### Создать блок меню - минимальный
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Команда А",
+  "content": "это мы",
+  "tags": ["team"],
+  "isSearchable": true
+}
+
+### Создать блок меню - с родительским элементом
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Подменю",
+  "content": "Это подменю главного меню",
+  "parentId": "02f78767-b5d3-41b9-8aaa-fd420a534f49",
+  "tags": ["submenu", "navigation"],
+  "isSearchable": true
+}
+
+### Получить все блоки подменю
+GET http://localhost:8080/admin/blocks?id=02f78767-b5d3-41b9-8aaa-fd420a534f49
+Content-Type: application/json
+
+
+### Создать блок меню - только заголовок
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Простой блок"
+}
+
+### Создать блок меню - полный набор данных
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "FAQ",
+  "content": "Часто задаваемые вопросы и ответы на них",
+  "tags": ["faq", "help", "support"],
+  "isSearchable": true
+}
+
+### Создать блок меню - с русскими тегами
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Блок с русскими тегами",
+  "content": "Содержимое на русском языке",
+  "tags": ["главное", "меню", "навигация"],
+  "isSearchable": true
+}
+
+### Обновить блок меню - полное обновление
+PATCH http://localhost:8080/admin/blocks?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "title": "Обновленное главное меню",
+  "content": "Обновленное содержимое",
+  "tags": ["main", "updated"],
+  "isSearchable": false
+}
+
+### Обновить блок меню - частичное обновление (только заголовок)
+PATCH http://localhost:8080/admin/blocks?id=c9ad13ef-ee40-4df0-a9d0-968102de8e74
+Content-Type: application/json
+
+{
+  "tags": ["main", "updated"],
+}
+
+### Обновить блок меню - только содержимое
+PATCH http://localhost:8080/admin/blocks?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "content": "Новое содержимое блока"
+}
+
+### Обновить блок меню - только теги
+PATCH http://localhost:8080/admin/blocks?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "tags": ["new", "tags", "updated"]
+}
+
+### Обновить блок меню - только видимость в поиске
+PATCH http://localhost:8080/admin/blocks?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "isSearchable": true
+}
+
+### Обновить видимость в поиске - включить
+PATCH http://localhost:8080/admin/menu-blocks/search-visibility?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "isSearchable": true
+}
+
+### Обновить видимость в поиске - выключить
+PATCH http://localhost:8080/admin/menu-blocks/search-visibility?id=123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+
+{
+  "isSearchable": false
+}
+
+### Тест с невалидным ID - должен вернуть 400
+PATCH http://localhost:8080/admin/blocks?id=invalid-uuid
+Content-Type: application/json
+
+{
+  "title": "Тест с невалидным ID"
+}
+
+### Тест с отсутствующим ID - должен вернуть 400
+PATCH http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Тест без ID"
+}
+
+### Тест с неподдерживаемым методом - должен вернуть 405
+DELETE http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+### Тест с пустым телом запроса для создания - должен вернуть 400
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{}
+
+### Тест с некорректным JSON - должен вернуть 400
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Тест с некорректным JSON",
+  "tags": ["test"
+    }
+
+### Создать блок с большим количеством тегов
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Блок с множеством тегов",
+  "content": "Тестовое содержимое",
+  "tags": ["tag1", "tag2", "tag3", "tag4", "tag5", "test", "example"],
+  "isSearchable": true
+}
+
+### Создать блок с пустыми тегами
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Блок с пустыми тегами",
+  "content": "Содержимое блока",
+  "tags": [],
+  "isSearchable": false
+}
+
+### Создать блок с длинным содержимым
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Блок с длинным содержимым",
+  "content": "Это очень длинное содержимое блока меню, которое может содержать много текста, различные символы, переносы строк и другую полезную информацию для пользователей системы. Такой блок может использоваться для подробных инструкций или описаний.",
+  "tags": ["long", "content", "detailed"],
+  "isSearchable": true
+}
+
+### Создать блок с эмодзи и специальными символами
+POST http://localhost:8080/admin/blocks
+Content-Type: application/json
+
+{
+  "title": "Блок с эмодзи 🚀",
+  "content": "Содержимое с различными символами: !@#$%^&*()_+-=[]{}|;:,.<>?",
+  "tags": ["emoji", "special", "symbols"],
+  "isSearchable": true
+}
