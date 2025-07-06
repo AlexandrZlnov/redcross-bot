@@ -8,6 +8,13 @@ import (
 	"github.com/google/uuid"
 )
 
+type MessageToAdmin struct {
+	ID     uuid.UUID `json:"id"`
+	Type   string    `json:"type"` // feedback, question, problem
+	Text   string    `json:"text"`
+	UserID uuid.UUID `json:"userId"`
+}
+
 // MenuBlock represents a menu item in the system
 type MenuBlock struct {
 	ID           uuid.UUID  `json:"id"`
@@ -61,6 +68,8 @@ type ErrorResponse struct {
 
 // Handler represents the HTTP handler interface
 type Handler struct {
+	jwtSecret           string
+	adminUseCase        AdminUseCase
 	menuUseCase         MenuUseCase
 	userUseCase         UserUseCase
 	searchUseCase       SearchUseCase
@@ -69,17 +78,23 @@ type Handler struct {
 
 // NewHandler creates a new HTTP handler
 func NewHandler(
+	jwtSecret string,
 	menuUseCase MenuUseCase,
 	userUseCase UserUseCase,
 	searchUseCase SearchUseCase,
 	registrationUseCase RegistrationUseCase,
 ) *Handler {
 	return &Handler{
+		jwtSecret:           jwtSecret,
 		menuUseCase:         menuUseCase,
 		userUseCase:         userUseCase,
 		searchUseCase:       searchUseCase,
 		registrationUseCase: registrationUseCase,
 	}
+}
+
+type AdminUseCase interface {
+	GetAdminMessages(messageType string) ([]MessageToAdmin, error)
 }
 
 // MenuUseCase represents the menu use case interface

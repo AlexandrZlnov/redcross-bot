@@ -10,6 +10,14 @@ func (h *Handler) SetupRouter() http.Handler {
 	mux := http.NewServeMux()
 
 	// Menu routes
+	mux.HandleFunc("/admin/messages", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		h.GetAdminMessages(w, r)
+	})
+
 	mux.HandleFunc("/admin/menu-blocks", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -105,26 +113,6 @@ func (h *Handler) SetupRouter() http.Handler {
 	})
 
 	// Add middleware
-	handler := h.recoveryMiddleware(h.loggingMiddleware(mux))
+	handler := h.recoveryMiddleware(h.loggingMiddleware(h.authMiddleware(mux)))
 	return handler
-}
-
-// loggingMiddleware logs all HTTP requests
-func (h *Handler) loggingMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Implement logging middleware
-		next.ServeHTTP(w, r)
-	})
-}
-
-// recoveryMiddleware recovers from panics
-func (h *Handler) recoveryMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if err := recover(); err != nil {
-				respondWithError(w, http.StatusInternalServerError, "Internal server error")
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
 }
