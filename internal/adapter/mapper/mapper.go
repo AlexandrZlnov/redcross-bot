@@ -1,9 +1,10 @@
 package mapper
 
 import (
+	"time"
+
 	"rrc-bot/internal/menu/domain"
 	"rrc-bot/internal/menu/models"
-	"time"
 
 	"github.com/google/uuid"
 )

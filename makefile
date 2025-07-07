@@ -1,10 +1,8 @@
 # Makefile
 
 format:
-	@echo "Fixing file endings (CRLF -> LF) for all Go files in the project..."
-	@find . -name "*.go" -type f -exec dos2unix {} \; 2>/dev/null || echo "dos2unix not found, skipping line ending conversion"
-	@echo "Formatting all Go files in the project..."
-	@gofmt -l -w .
+	@echo "Formatting all Go files in the project with gofumpt..."
+	@gofumpt -l -w .
 	@echo "All files formatted successfully!"
 
 tidy:
@@ -32,7 +30,7 @@ test:
 
 lint:
 	@echo "Start linters..."
-	@golangci-lint run ./... && echo "All linters have run successfully"
+	@golangci-lint run ./... && echo "All linters have run successfully "
 
 # Путь к папке с миграциями
 MIGRATIONS_FOLDER=./migrations

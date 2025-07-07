@@ -2,8 +2,9 @@ package usecase
 
 import (
 	"context"
+
+	"rrc-bot/internal/adapter/mapper"
 	"rrc-bot/internal/menu/domain"
-	"rrc-bot/pkg/mapper"
 
 	"github.com/google/uuid"
 )
