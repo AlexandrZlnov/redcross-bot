@@ -2,10 +2,11 @@ package telegram
 
 import (
 	"fmt"
-	"rrc-bot/internal/logger"
-	"rrc-bot/internal/user/usecase"
 	"strconv"
 	"strings"
+
+	"rrc-bot/internal/logger"
+	"rrc-bot/internal/user/usecase"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )

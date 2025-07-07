@@ -13,6 +13,7 @@ CREATE TABLE employee (
 CREATE TABLE employee_requests (
     id SERIAL PRIMARY KEY,
     employee_id INT,
+    request_info text,
     created_at TIMESTAMP DEFAULT NOW(),
     status VARCHAR(20) DEFAULT 'pending'
 );
@@ -25,10 +26,10 @@ CREATE INDEX idx_employee_requests_status ON employee_requests(status);
 -- +goose Down
 -- +goose StatementBegin
 SELECT 'down SQL query';
-DROP INDEX IF EXISTS idx_employee_requests_employee_id ON employee_requests;
+DROP INDEX IF EXISTS idx_employee_requests_employee_id;
 
-DROP INDEX IF EXISTS idx_employee_requests_status ON employee_requests;
-DROP INDEX IF EXISTS idx_employee_tg_name ON employee;
+DROP INDEX IF EXISTS idx_employee_requests_status;
+DROP INDEX IF EXISTS idx_employee_tg_name;
 
 DROP TABLE IF EXISTS employee_requests;
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net/http"
 
 	"rrc-bot/internal/config"
 	"rrc-bot/internal/delivery/telegram"
@@ -16,6 +15,7 @@ import (
 func handleUpdate(bot *tgbotapi.BotAPI, update tgbotapi.Update, service *usecase.Service) {
 	telegram.HandleUpdate(bot, update, service)
 }
+
 func Start(ctx context.Context, cfg *config.Config, service *usecase.Service) (*tgbotapi.BotAPI, error) {
 	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
 	if err != nil {
@@ -24,39 +24,20 @@ func Start(ctx context.Context, cfg *config.Config, service *usecase.Service) (*
 
 	log.Printf("Authorized on account %s", bot.Self.UserName)
 
-	webhookURL := cfg.Telegram.WebhookURL
-	wh, err := tgbotapi.NewWebhook(webhookURL)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create webhook config: %w", err)
-	}
+	u := tgbotapi.NewUpdate(0)
+	u.Timeout = 60
 
-	_, err = bot.Request(wh)
-	if err != nil {
-		return nil, fmt.Errorf("failed to register webhook: %w", err)
-	}
-
-	log.Printf("Webhook registered: %s", webhookURL)
-
-	updates := bot.ListenForWebhook("/telegram/webhook")
-
-	srv := &http.Server{Addr: fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)}
-	go func() {
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("HTTP server ListenAndServe error: %v", err)
-		}
-	}()
+	updates := bot.GetUpdatesChan(u)
 
 	go func() {
-		for {
+		for update := range updates {
 			select {
 			case <-ctx.Done():
-				log.Println("Telegram service stopping...")
-				if err := srv.Shutdown(context.Background()); err != nil {
-					log.Printf("HTTP server Shutdown error: %v", err)
-				}
 				return
-			case update := <-updates:
-				handleUpdate(bot, update, service)
+			default:
+				if update.Message != nil {
+					handleUpdate(bot, update, service)
+				}
 			}
 		}
 	}()

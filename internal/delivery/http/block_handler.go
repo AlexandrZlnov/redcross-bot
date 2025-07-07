@@ -1,22 +1,25 @@
-package admin
+package http
 
 import (
 	"encoding/json"
 	"log"
 	"net/http"
 
-	mn "rrc-bot/internal/delivery/http"
+	s "rrc-bot/internal/audit/domain"
+	"rrc-bot/internal/config"
 	d "rrc-bot/internal/menu/domain"
 
 	"github.com/google/uuid"
 )
 
 type BlockHandler struct {
-	uc d.BlockUseCase
+	uc        d.BlockUseCase
+	sc        s.SearchUseCase
+	jwtSecret string
 }
 
-func NewMenuBlockHandler(uc d.BlockUseCase) *BlockHandler {
-	return &BlockHandler{uc: uc}
+func NewMenuBlockHandler(uc d.BlockUseCase, cfg config.AuthConfig) *BlockHandler {
+	return &BlockHandler{uc: uc, jwtSecret: cfg.JWTSecret}
 }
 
 func (h *BlockHandler) GetAllMenuBlocks(w http.ResponseWriter, r *http.Request) {
@@ -24,34 +27,29 @@ func (h *BlockHandler) GetAllMenuBlocks(w http.ResponseWriter, r *http.Request) 
 
 	blocks, err := h.uc.GetAll(ctx)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		log.Printf("Failed to get all menu blocks: %v", err)
-
+		respondWithError(w, http.StatusInternalServerError, "Failed to get all menu blocks.")
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 
-	json.NewEncoder(w).Encode(blocks)
+	respondWithJSON(w, http.StatusOK, blocks)
 }
 
 func (h *BlockHandler) CreateMenuBlock(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	var block mn.BlockCreate
+	var block d.BlockCreate
 	if err := json.NewDecoder(r.Body).Decode(&block); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
 	created, err := h.uc.Create(ctx, &block)
-
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		respondWithError(w, http.StatusInternalServerError, "Failed to create menu blocks.")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(created)
+	respondWithJSON(w, http.StatusOK, created)
 }
 
 func (h *BlockHandler) UpdateMenuBlock(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +62,7 @@ func (h *BlockHandler) UpdateMenuBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var block mn.BlockUpdate
+	var block d.BlockUpdate
 	if err := json.NewDecoder(r.Body).Decode(&block); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
@@ -72,13 +70,11 @@ func (h *BlockHandler) UpdateMenuBlock(w http.ResponseWriter, r *http.Request) {
 
 	updated, err := h.uc.Update(ctx, id, &block)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		respondWithError(w, http.StatusInternalServerError, "Failed to update menu blocks.")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-
-	json.NewEncoder(w).Encode(updated)
+	respondWithJSON(w, http.StatusOK, updated)
 }
 
 func (h *BlockHandler) UpdateSearchVisibility(w http.ResponseWriter, r *http.Request) {
@@ -100,11 +96,12 @@ func (h *BlockHandler) UpdateSearchVisibility(w http.ResponseWriter, r *http.Req
 	}
 
 	if err := h.uc.UpdateSearchVisibility(ctx, id, req.IsSearchable); err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
+		respondWithError(w, http.StatusInternalServerError, "Failed to update menu blocks.")
 		return
 	}
 
-	w.WriteHeader(http.StatusOK)
+	respondWithJSON(w, http.StatusOK, nil)
+
 }
 
 func (h *BlockHandler) DeleteMenuBlock(w http.ResponseWriter, r *http.Request) {
@@ -124,13 +121,11 @@ func (h *BlockHandler) GetMenuBlocks(w http.ResponseWriter, r *http.Request) {
 
 	blocks, err := h.uc.Get(ctx, id)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
 		log.Printf("Failed to get all menu blocks: %v", err)
+		respondWithError(w, http.StatusInternalServerError, "Failed to get menu the block.")
 
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 
-	json.NewEncoder(w).Encode(blocks)
-
+	respondWithJSON(w, http.StatusOK, blocks)
 }

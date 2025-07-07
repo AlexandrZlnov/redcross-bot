@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"rrc-bot/internal/config"
-	menuhandler "rrc-bot/internal/delivery/http/admin"
+	dh "rrc-bot/internal/delivery/http"
 	menurepo "rrc-bot/internal/menu/repository"
 	menucase "rrc-bot/internal/menu/usecase"
+	"rrc-bot/internal/security/usecase"
+	"rrc-bot/internal/security/usecase/repository"
 )
 
 func main() {
@@ -37,11 +39,27 @@ func main() {
 	}
 	defer db.Close()
 
+	// init TG bot part
+	//employeeRepo := repository.NewEmployeeRepositoryPostgres(db)
+	//regUseCase := usecase.NewService(employeeRepo)
+	//_, err = telegram.Start(ctx, cfg, regUseCase)
+	//if err != nil {
+	//	log.Fatalf("Error starting Telegram bot: %v", err)
+	//}
+
 	// Initialize dependencies
+	mux := http.NewServeMux()
+
 	repo := menurepo.NewPostgresMenuBlockRepository(db)
 	useCase := menucase.NewMenuBlockUseCase(repo)
-	handler := menuhandler.NewMenuBlockHandler(useCase)
-	router := menuhandler.SetupRouter(handler)
+	handler := dh.NewMenuBlockHandler(useCase, cfg.Auth)
+	router := dh.SetupRouter(mux, handler)
+
+	// auth part
+	authRepo := repository.NewAuthRepository(db)
+	authSvc := usecase.NewAuthService(authRepo, cfg.Auth)
+	authHandler := dh.NewAuthHandler(authSvc, cfg.Auth)
+	router = dh.SetupRouterAuth(router, authHandler)
 
 	// Start HTTP server
 	server := &http.Server{

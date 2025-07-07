@@ -1,8 +1,9 @@
-package auth
+package usecase
 
 import (
 	"context"
 	"errors"
+	"rrc-bot/internal/security"
 	"testing"
 	"time"
 
@@ -13,18 +14,18 @@ import (
 )
 
 type mockRepository struct {
-	users map[string]User
+	users map[string]security.User
 }
 
-func (m *mockRepository) GetUser(username string) (User, error) {
+func (m *mockRepository) GetUser(username string) (security.User, error) {
 	user, exists := m.users[username]
 	if !exists {
-		return User{}, errors.New("user not found")
+		return security.User{}, errors.New("user not found")
 	}
 	return user, nil
 }
 
-func (m *mockRepository) SaveUserRefreshToken(user User) error {
+func (m *mockRepository) SaveUserRefreshToken(user security.User) error {
 	m.users[user.Username] = user
 	return nil
 }
@@ -42,13 +43,13 @@ func (m *mockRepository) InvalidateUserTokens(ctx context.Context, username stri
 func TestAuthService(t *testing.T) {
 	logger.Init()
 
-	cfg := &JWTConfig{
+	cfg := &security.JWTConfig{
 		JWTSecret:     "test_secret",
 		AccessExpire:  15 * time.Minute,
 		RefreshExpire: 7 * 24 * time.Hour,
 	}
 
-	repo := &mockRepository{users: make(map[string]User)}
+	repo := &mockRepository{users: make(map[string]security.User)}
 
 	service := NewAuthService(repo, cfg)
 
@@ -58,7 +59,7 @@ func TestAuthService(t *testing.T) {
 		t.Fatalf("Failed to hash password: %v", err)
 	}
 
-	repo.users["testuser"] = User{
+	repo.users["testuser"] = security.User{
 		Username:     "testuser",
 		PasswordHash: string(hashedPass),
 		RefreshToken: "test_refresh_token",
@@ -89,7 +90,7 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("successful logout", func(t *testing.T) {
-		repo.users["logoutuser"] = User{
+		repo.users["logoutuser"] = security.User{
 			Username:     "logoutuser",
 			PasswordHash: string(hashedPass),
 			RefreshToken: "logout_refresh_token",
@@ -101,7 +102,7 @@ func TestAuthService(t *testing.T) {
 	})
 
 	t.Run("logout with invalid refresh token", func(t *testing.T) {
-		repo.users["logoutuser2"] = User{
+		repo.users["logoutuser2"] = security.User{
 			Username:     "logoutuser2",
 			PasswordHash: string(hashedPass),
 			RefreshToken: "real_token",

@@ -1,0 +1,98 @@
+package http
+
+import (
+	"net/http"
+)
+
+// SetupRouter configures routes for menu block operations
+func SetupRouter(mux *http.ServeMux, handler *BlockHandler) *http.ServeMux {
+	mux.HandleFunc("/admin/blocks", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			idStr := r.URL.Query().Get("id")
+			if idStr != "" {
+				handler.GetMenuBlocks(w, r)
+			} else {
+				handler.GetAllMenuBlocks(w, r)
+			}
+		case http.MethodPost:
+			handler.CreateMenuBlock(w, r)
+		case http.MethodPatch:
+			handler.UpdateMenuBlock(w, r)
+		default:
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		}
+	})
+
+	mux.HandleFunc("/admin/blocks/search-visibility", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPatch {
+			handler.UpdateSearchVisibility(w, r)
+		} else {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		}
+	})
+
+	// Search stats routes
+	mux.HandleFunc("/admin/search-stats/top", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.GetTopQueries(w, r)
+	})
+
+	mux.HandleFunc("/admin/search-stats/worst", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.GetWorstQueries(w, r)
+	})
+
+	return mux
+}
+
+func SetupRouterAuth(mux *http.ServeMux, handler *AuthHandler) *http.ServeMux {
+	mux.HandleFunc("/auth/register", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Registry(w, r)
+	})
+
+	mux.HandleFunc("/auth", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Authenticate(w, r)
+	})
+
+	mux.HandleFunc("/auth/logout", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Logout(w, r)
+	})
+
+	mux.HandleFunc("/auth/refresh", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Refresh(w, r)
+	})
+
+	mux.HandleFunc("/auth/me", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+
+		handler.Me(w, r)
+	})
+
+	return mux
+}

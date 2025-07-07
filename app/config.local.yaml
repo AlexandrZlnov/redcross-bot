@@ -26,3 +26,8 @@ cron:
 audit:
   enabled: true
   retention_days: 30
+
+auth:
+  jwt_secret: "secret_key"
+  access_expire_min: 30
+  refresh_expire_hour: 240

@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	mn "rrc-bot/internal/delivery/http"
 	"rrc-bot/internal/menu/domain"
 	"rrc-bot/pkg/mapper"
 
@@ -21,7 +20,7 @@ func NewMenuBlockUseCase(repo domain.BlockRepository) domain.BlockUseCase {
 	}
 }
 
-func (uc *menuBlockUseCase) GetAll(ctx context.Context) ([]*mn.Block, error) {
+func (uc *menuBlockUseCase) GetAll(ctx context.Context) ([]*domain.Block, error) {
 	blocks, err := uc.repo.GetAll(ctx)
 	if err != nil {
 		return nil, err
@@ -32,7 +31,7 @@ func (uc *menuBlockUseCase) GetAll(ctx context.Context) ([]*mn.Block, error) {
 	return menuBlocks, nil
 }
 
-func (uc *menuBlockUseCase) Create(ctx context.Context, blockCreate *mn.BlockCreate) (*mn.Block, error) {
+func (uc *menuBlockUseCase) Create(ctx context.Context, blockCreate *domain.BlockCreate) (*domain.Block, error) {
 	domainBlock := uc.mapper.BlockCreateToDomain(*blockCreate)
 
 	createdBlock, err := uc.repo.Create(ctx, domainBlock)
@@ -45,7 +44,7 @@ func (uc *menuBlockUseCase) Create(ctx context.Context, blockCreate *mn.BlockCre
 	return httpBlock, nil
 }
 
-func (uc *menuBlockUseCase) Update(ctx context.Context, ID uuid.UUID, blockUpdate *mn.BlockUpdate) (*mn.Block, error) {
+func (uc *menuBlockUseCase) Update(ctx context.Context, ID uuid.UUID, blockUpdate *domain.BlockUpdate) (*domain.Block, error) {
 	domainBlock := uc.mapper.BlockUpdateToDomain(ID, *blockUpdate)
 
 	updatedBlock, err := uc.repo.Update(ctx, domainBlock)
@@ -62,7 +61,7 @@ func (uc *menuBlockUseCase) UpdateSearchVisibility(ctx context.Context, id uuid.
 	return uc.repo.UpdateSearchVisibility(ctx, id, isSearchable)
 }
 
-func (uc *menuBlockUseCase) Get(ctx context.Context, ID uuid.UUID) ([]*mn.Block, error) {
+func (uc *menuBlockUseCase) Get(ctx context.Context, ID uuid.UUID) ([]*domain.Block, error) {
 	blocks, err := uc.repo.Get(ctx, ID)
 	if err != nil {
 		return nil, err

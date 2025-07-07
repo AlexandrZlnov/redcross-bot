@@ -1,4 +1,4 @@
-package auth
+package usecase
 
 import (
 	"context"
@@ -6,58 +6,16 @@ import (
 	"time"
 
 	"rrc-bot/internal/logger"
+	"rrc-bot/internal/security"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
-type TokenPair struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-}
-
-type Claims struct {
-	Username string `json:"username"`
-	jwt.RegisteredClaims
-}
-
-type AuthService struct {
-	repo   Repository
-	config *JWTConfig
-	//logger *logger.Logger
-}
-
-type JWTConfig struct {
-	JWTSecret     string
-	AccessExpire  time.Duration
-	RefreshExpire time.Duration
-}
-
-type Repository interface {
-	GetUser(username string) (User, error)
-	SaveUserRefreshToken(user User) error
-	InvalidateUserTokens(ctx context.Context, username string) error
-}
-
-type User struct {
-	Username     string
-	PasswordHash string
-	RefreshToken string
-}
-
-func NewAuthService(repo Repository, cfg *JWTConfig) *AuthService {
-	logger.Info("Creating new AuthService")
-	return &AuthService{
-		repo:   repo,
-		config: cfg,
-		//logger: logger.L(),
-	}
-}
-
 // Authenticate выполняет аутентификацию пользователя и генерирует пару JWT-токенов
-// Предназначен для использования обработчике эндпоинта /auth
-func (s *AuthService) Authenticate(username, password string) (*TokenPair, error) {
-	user, err := s.repo.GetUser(username)
+// Предназначен для использования обработчика эндпоинта /auth
+func (s *AuthService) Authenticate(ctx context.Context, username, password string) (*security.TokenPair, error) {
+	user, err := s.repo.GetUser(ctx, username)
 	if err != nil {
 		logger.Error("Failed to get user", err, "username", username)
 		return nil, errors.New("invalid credentials")
@@ -68,22 +26,23 @@ func (s *AuthService) Authenticate(username, password string) (*TokenPair, error
 		return nil, errors.New("invalid credentials")
 	}
 
-	tokens, err := s.generateNewTokensPair(username)
+	tokens, err := s.generateNewTokensPair(ctx, username)
 	if err != nil {
 		logger.Error("Failed to generate tokens", err, "username", username)
 		return nil, errors.New("failed to generate tokens")
 	}
 
 	logger.Info("User successfully authenticated", "username", username)
+
 	return tokens, nil
 }
 
 // RefreshToken обновляет пару JWT-токенов (access + refresh) для пользователя
 // Предназначен для использования обработчике эндпоинта /refresh
-func (s *AuthService) RefreshToken(username string, refreshToken string) (*TokenPair, error) {
+func (s *AuthService) RefreshToken(ctx context.Context, username string, refreshToken string) (*security.TokenPair, error) {
 	logger.Debug("Refreshing tokens", "username", username)
 
-	user, err := s.repo.GetUser(username)
+	user, err := s.repo.GetUser(ctx, username)
 	if err != nil {
 		logger.Error("User not found for refresh token", err, "username", username)
 		return nil, errors.New("user not found")
@@ -94,7 +53,7 @@ func (s *AuthService) RefreshToken(username string, refreshToken string) (*Token
 		return nil, errors.New("invalid refresh token")
 	}
 
-	tokens, err := s.generateNewTokensPair(username)
+	tokens, err := s.generateNewTokensPair(ctx, username)
 	if err != nil {
 		logger.Error("Failed to generate new tokens when called from RefreshToken method", err,
 			"username", username)
@@ -102,12 +61,12 @@ func (s *AuthService) RefreshToken(username string, refreshToken string) (*Token
 	}
 
 	logger.Info("Tokens refreshed successfully", "username", username)
-	return tokens, nil
 
+	return tokens, nil
 }
 
-func (s *AuthService) generateNewTokensPair(username string) (*TokenPair, error) {
-	user, err := s.repo.GetUser(username)
+func (s *AuthService) generateNewTokensPair(ctx context.Context, username string) (*security.TokenPair, error) {
+	user, err := s.repo.GetUser(ctx, username)
 	if err != nil {
 		logger.Error("User not found for generate new tokens pair", err, "username", username)
 		return nil, errors.New("user not found")
@@ -127,18 +86,18 @@ func (s *AuthService) generateNewTokensPair(username string) (*TokenPair, error)
 
 	user.RefreshToken = refreshToken
 
-	if err := s.repo.SaveUserRefreshToken(user); err != nil {
+	if err := s.repo.SaveUserRefreshToken(ctx, user); err != nil {
 		logger.Error("Failed to save user thith new refresh token", err, "username", username)
 	}
 
-	return &TokenPair{
+	return &security.TokenPair{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 	}, nil
 }
 
 func (s *AuthService) generateToken(username string, experation time.Duration) (string, error) {
-	claims := &Claims{
+	claims := &security.Claims{
 		Username: username,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(experation)),
@@ -148,13 +107,15 @@ func (s *AuthService) generateToken(username string, experation time.Duration) (
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
 	return token.SignedString([]byte(s.config.JWTSecret))
 }
 
 // Logout invalidates the user's refresh token
 func (s *AuthService) Logout(ctx context.Context, username, refreshToken string) error {
 	logger.Debug("Logging out user", "username", username)
-	user, err := s.repo.GetUser(username)
+
+	user, err := s.repo.GetUser(ctx, username)
 	if err != nil {
 		logger.Error("User not found for logout", err, "username", username)
 		return errors.New("user not found")
@@ -168,5 +129,6 @@ func (s *AuthService) Logout(ctx context.Context, username, refreshToken string)
 		return errors.New("failed to invalidate tokens")
 	}
 	logger.Info("User logged out successfully", "username", username)
+
 	return nil
 }

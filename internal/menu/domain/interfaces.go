@@ -3,7 +3,6 @@ package domain
 import (
 	"context"
 
-	mn "rrc-bot/internal/delivery/http"
 	"rrc-bot/internal/menu/models"
 
 	"github.com/google/uuid"
@@ -22,9 +21,9 @@ type BlockRepository interface {
 // BlockUseCase определяет бизнес-логику
 // (только то, что нужно для delivery)
 type BlockUseCase interface {
-	GetAll(ctx context.Context) ([]*mn.Block, error)
-	Get(ctx context.Context, ID uuid.UUID) ([]*mn.Block, error)
-	Create(ctx context.Context, block *mn.BlockCreate) (*mn.Block, error)
-	Update(ctx context.Context, ID uuid.UUID, block *mn.BlockUpdate) (*mn.Block, error)
+	GetAll(ctx context.Context) ([]*Block, error)
+	Get(ctx context.Context, ID uuid.UUID) ([]*Block, error)
+	Create(ctx context.Context, block *BlockCreate) (*Block, error)
+	Update(ctx context.Context, ID uuid.UUID, block *BlockUpdate) (*Block, error)
 	UpdateSearchVisibility(ctx context.Context, id uuid.UUID, isSearchable bool) error
 }

@@ -1,7 +1,7 @@
 package mapper
 
 import (
-	"rrc-bot/internal/delivery/http"
+	"rrc-bot/internal/menu/domain"
 	"rrc-bot/internal/menu/models"
 	"time"
 
@@ -17,8 +17,8 @@ func NewMenuBlockMapper() *MenuBlockMapper {
 }
 
 // ToHTTPMenuBlock converts domain MenuBlock to HTTP MenuBlock
-func (m *MenuBlockMapper) ToHTTPMenuBlock(domainBlock *models.MenuBlock) *http.Block {
-	return &http.Block{
+func (m *MenuBlockMapper) ToHTTPMenuBlock(domainBlock *models.MenuBlock) *domain.Block {
+	return &domain.Block{
 		ID:           domainBlock.ID,
 		Title:        domainBlock.Title,
 		Content:      domainBlock.Content,
@@ -31,7 +31,7 @@ func (m *MenuBlockMapper) ToHTTPMenuBlock(domainBlock *models.MenuBlock) *http.B
 }
 
 // ToDomainMenuBlock converts HTTP Block to domain MenuBlock
-func (m *MenuBlockMapper) ToDomainMenuBlock(httpBlock http.Block) *models.MenuBlock {
+func (m *MenuBlockMapper) ToDomainMenuBlock(httpBlock domain.Block) *models.MenuBlock {
 	return &models.MenuBlock{
 		ID:           httpBlock.ID,
 		Title:        httpBlock.Title,
@@ -45,7 +45,7 @@ func (m *MenuBlockMapper) ToDomainMenuBlock(httpBlock http.Block) *models.MenuBl
 }
 
 // BlockCreateToDomain converts HTTP BlockCreate to domain MenuBlock
-func (m *MenuBlockMapper) BlockCreateToDomain(httpCreate http.BlockCreate) *models.MenuBlock {
+func (m *MenuBlockMapper) BlockCreateToDomain(httpCreate domain.BlockCreate) *models.MenuBlock {
 	now := time.Now()
 	return &models.MenuBlock{
 		Title:        &httpCreate.Title,
@@ -59,7 +59,7 @@ func (m *MenuBlockMapper) BlockCreateToDomain(httpCreate http.BlockCreate) *mode
 }
 
 // BlockUpdateToDomain converts HTTP BlockUpdate to domain MenuBlock
-func (m *MenuBlockMapper) BlockUpdateToDomain(id uuid.UUID, httpUpdate http.BlockUpdate) *models.MenuBlock {
+func (m *MenuBlockMapper) BlockUpdateToDomain(id uuid.UUID, httpUpdate domain.BlockUpdate) *models.MenuBlock {
 	block := &models.MenuBlock{
 		ID:        id,
 		Title:     &httpUpdate.Title,
@@ -76,8 +76,8 @@ func (m *MenuBlockMapper) BlockUpdateToDomain(id uuid.UUID, httpUpdate http.Bloc
 }
 
 // ToHTTPMenuBlockList converts slice of domain MenuBlocks to HTTP MenuBlocks
-func (m *MenuBlockMapper) ToHTTPMenuBlockList(domainBlocks []*models.MenuBlock) []*http.Block {
-	httpBlocks := make([]*http.Block, len(domainBlocks))
+func (m *MenuBlockMapper) ToHTTPMenuBlockList(domainBlocks []*models.MenuBlock) []*domain.Block {
+	httpBlocks := make([]*domain.Block, len(domainBlocks))
 	for i, block := range domainBlocks {
 		httpBlocks[i] = m.ToHTTPMenuBlock(block)
 	}
@@ -86,7 +86,7 @@ func (m *MenuBlockMapper) ToHTTPMenuBlockList(domainBlocks []*models.MenuBlock) 
 }
 
 // ToDomainMenuBlockList converts slice of HTTP MenuBlocks to domain MenuBlocks
-func (m *MenuBlockMapper) ToDomainMenuBlockList(httpBlocks []http.Block) []*models.MenuBlock {
+func (m *MenuBlockMapper) ToDomainMenuBlockList(httpBlocks []domain.Block) []*models.MenuBlock {
 	domainBlocks := make([]*models.MenuBlock, len(httpBlocks))
 	for i, block := range httpBlocks {
 		domainBlocks[i] = m.ToDomainMenuBlock(block)
@@ -96,7 +96,7 @@ func (m *MenuBlockMapper) ToDomainMenuBlockList(httpBlocks []http.Block) []*mode
 }
 
 // ApplyUpdateToDomain applies HTTP BlockUpdate to existing domain MenuBlock
-func (m *MenuBlockMapper) ApplyUpdateToDomain(existing *models.MenuBlock, httpUpdate http.BlockUpdate) *models.MenuBlock {
+func (m *MenuBlockMapper) ApplyUpdateToDomain(existing *models.MenuBlock, httpUpdate domain.BlockUpdate) *models.MenuBlock {
 	updated := *existing // Copy existing block
 	updated.UpdatedAt = time.Now()
 
@@ -117,11 +117,11 @@ func (m *MenuBlockMapper) ApplyUpdateToDomain(existing *models.MenuBlock, httpUp
 }
 
 // MenuBlockCreateToDomain Legacy methods for backward compatibility
-func (m *MenuBlockMapper) MenuBlockCreateToDomain(httpCreate http.BlockCreate) *models.MenuBlock {
+func (m *MenuBlockMapper) MenuBlockCreateToDomain(httpCreate domain.BlockCreate) *models.MenuBlock {
 	return m.BlockCreateToDomain(httpCreate)
 }
 
 // MenuBlockUpdateToDomain - алиас для BlockUpdateToDomain
-func (m *MenuBlockMapper) MenuBlockUpdateToDomain(id uuid.UUID, httpUpdate http.BlockUpdate) *models.MenuBlock {
+func (m *MenuBlockMapper) MenuBlockUpdateToDomain(id uuid.UUID, httpUpdate domain.BlockUpdate) *models.MenuBlock {
 	return m.BlockUpdateToDomain(id, httpUpdate)
 }

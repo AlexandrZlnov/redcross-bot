@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -10,7 +11,7 @@ import (
 const (
 	envProd     = "prod"
 	envLocal    = "local"
-	defaultPath = "./internal/config"
+	defaultPath = "./app"
 )
 
 type Config struct {
@@ -20,6 +21,7 @@ type Config struct {
 	Logger   LoggerConfig
 	Cron     CronConfig
 	Audit    AuditConfig
+	Auth     AuthConfig
 }
 
 type ServerConfig struct {
@@ -55,6 +57,12 @@ type CronConfig struct {
 type AuditConfig struct {
 	Enabled       bool `mapstructure:"enabled"`
 	RetentionDays int  `mapstructure:"retention_days"`
+}
+
+type AuthConfig struct {
+	JWTSecret     string        `mapstructure:"jwt_secret"`
+	AccessExpire  time.Duration `mapstructure:"access_expire_min"`
+	RefreshExpire time.Duration `mapstructure:"refresh_expire_hour"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -117,6 +125,10 @@ func (c *Config) ValidateConfig() error {
 	}
 	if c.Audit.RetentionDays <= 0 {
 		return fmt.Errorf("invalid audit retention days: %d", c.Audit.RetentionDays)
+	}
+
+	if c.Auth.JWTSecret == "" {
+		return fmt.Errorf("JWT secret not specified")
 	}
 
 	return nil
