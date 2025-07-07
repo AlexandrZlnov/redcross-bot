@@ -197,3 +197,13 @@ Content-Type: application/json
   "tags": ["emoji", "special", "symbols"],
   "isSearchable": true
 }
+
+
+###
+POST http://localhost:8080/auth
+Content-Type: application/json
+
+{
+  "username": "test",
+  "password": "testpass"
+}

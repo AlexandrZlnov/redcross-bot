@@ -13,7 +13,6 @@ import (
 )
 
 // Authenticate выполняет аутентификацию пользователя и генерирует пару JWT-токенов
-// Предназначен для использования обработчика эндпоинта /auth
 func (s *AuthService) Authenticate(ctx context.Context, username, password string) (*security.TokenPair, error) {
 	user, err := s.repo.GetUser(ctx, username)
 	if err != nil {
@@ -38,7 +37,6 @@ func (s *AuthService) Authenticate(ctx context.Context, username, password strin
 }
 
 // RefreshToken обновляет пару JWT-токенов (access + refresh) для пользователя
-// Предназначен для использования обработчике эндпоинта /refresh
 func (s *AuthService) RefreshToken(ctx context.Context, username string, refreshToken string) (*security.TokenPair, error) {
 	logger.Debug("Refreshing tokens", "username", username)
 
@@ -97,11 +95,13 @@ func (s *AuthService) generateNewTokensPair(ctx context.Context, username string
 }
 
 func (s *AuthService) generateToken(username string, experation time.Duration) (string, error) {
+	tNow := time.Now()
+
 	claims := &security.Claims{
 		Username: username,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(experation)),
-			IssuedAt:  jwt.NewNumericDate(time.Now()),
+			ExpiresAt: jwt.NewNumericDate(tNow.Add(experation)),
+			IssuedAt:  jwt.NewNumericDate(tNow),
 			Subject:   username,
 		},
 	}
