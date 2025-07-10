@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	menurepo "rrc-bot/internal/menu/repository"
+
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
@@ -29,7 +31,8 @@ func main() {
 	defer cancel()
 
 	userRepo := repository.NewEmployeeRepositoryPostgres(cfg)
-	service := usecase.NewService(userRepo)
+	menuRepo := menurepo.NewMenuRepo(cfg)
+	service := usecase.NewService(userRepo, menuRepo)
 
 	done := make(chan struct{})
 	var bot *tgbotapi.BotAPI

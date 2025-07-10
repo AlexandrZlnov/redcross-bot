@@ -4,7 +4,9 @@
 CREATE TABLE menu_sections (
                                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                                parent_id UUID REFERENCES menu_sections(id) ON DELETE CASCADE,
-                               title VARCHAR(255) NOT NULL,
+                               prev_id UUID REFERENCES menu_sections(id) ON DELETE SET NULL,
+                               next_id UUID REFERENCES menu_sections(id) ON DELETE SET NULL,
+                                title VARCHAR(255) NOT NULL,
                                description TEXT,
                                text_content JSONB,
                                link TEXT,

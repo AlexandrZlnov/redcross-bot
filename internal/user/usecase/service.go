@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	menurepo "rrc-bot/internal/menu/repository"
 	"rrc-bot/internal/user/domain"
 	"rrc-bot/internal/user/repository"
 )
@@ -15,11 +16,15 @@ const (
 )
 
 type Service struct {
-	repo repository.EmployeeRepository
+	repo     repository.EmployeeRepository
+	MenuRepo *menurepo.MenuRepo
 }
 
-func NewService(repo repository.EmployeeRepository) *Service {
-	return &Service{repo: repo}
+func NewService(repo repository.EmployeeRepository, menuRepo *menurepo.MenuRepo) *Service {
+	return &Service{
+		repo:     repo,
+		MenuRepo: menuRepo,
+	}
 }
 
 func (s *Service) CheckOrRequestAccess(tgID int64, tgName string) (status string, err error) {

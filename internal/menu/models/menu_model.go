@@ -9,6 +9,8 @@ import (
 type MenuSection struct {
 	ID          uuid.UUID
 	ParentID    *uuid.UUID
+	PrevID      *uuid.UUID
+	NextID      *uuid.UUID
 	Title       string
 	Description string
 	TextContent []byte
@@ -20,6 +22,8 @@ type MenuSection struct {
 
 type MenuSectionCreateParams struct {
 	ParentID    *uuid.UUID
+	PrevID      *uuid.UUID
+	NextID      *uuid.UUID
 	Title       string
 	Description string
 	TextContent []byte

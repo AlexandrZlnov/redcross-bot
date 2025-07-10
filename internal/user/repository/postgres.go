@@ -2,11 +2,10 @@ package repository
 
 import (
 	"database/sql"
+	"fmt"
 	"rrc-bot/internal/config"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/domain"
-
-	"strconv"
 
 	"github.com/lib/pq"
 )
@@ -17,7 +16,14 @@ type EmployeeRepositoryPostgres struct {
 
 func NewEmployeeRepositoryPostgres(cfg *config.Config) *EmployeeRepositoryPostgres {
 	logger.Debug("Initializing EmployeeRepositoryPostgres with database connection")
-	dbUrl := cfg.Postgres.Host + ":" + strconv.Itoa(cfg.Postgres.Port) + " dbname=" + cfg.Postgres.DBName + " user=" + cfg.Postgres.User + " password=" + cfg.Postgres.Password + " sslmode=disable"
+	dbUrl := fmt.Sprintf(
+		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		cfg.Postgres.Host,
+		cfg.Postgres.Port,
+		cfg.Postgres.User,
+		cfg.Postgres.Password,
+		cfg.Postgres.DBName,
+	)
 	logger.Debug("Database connection URL: %s", dbUrl)
 
 	db, err := sql.Open("postgres", dbUrl)

@@ -46,6 +46,41 @@ func (h *MenuHandler) HandleCreateSection(ctx context.Context, update tgbotapi.U
 	h.bot.Send(msg)
 }
 
+func (h *MenuHandler) HandleGetSubsections(ctx context.Context, update tgbotapi.Update) {
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "")
+	text := strings.TrimSpace(strings.TrimPrefix(update.Message.Text, "/get_subsections"))
+
+	parentID, err := uuid.Parse(text)
+	if err != nil {
+		logger.Error("Invalid UUID format in /get_subsections", err, "text", text)
+		msg.Text = "Ошибка: неверный формат ID"
+		h.bot.Send(msg)
+		return
+	}
+
+	sections, err := h.repo.GetSubsections(ctx, parentID)
+	if err != nil {
+		logger.Error("Failed to get subsections", err, "parent_id", parentID)
+		msg.Text = "Ошибка при получении подразделов"
+		h.bot.Send(msg)
+		return
+	}
+
+	if len(sections) == 0 {
+		msg.Text = "Подразделов не найдено"
+		h.bot.Send(msg)
+		return
+	}
+
+	result := "Найденные подразделы:\n"
+	for _, sec := range sections {
+		result += fmt.Sprintf("- %s (ID: %s)\n", sec.Title, sec.ID.String())
+	}
+
+	msg.Text = result
+	h.bot.Send(msg)
+}
+
 func parseCreateParams(text string) (models.MenuSectionCreateParams, error) {
 	params := models.MenuSectionCreateParams{}
 
@@ -83,6 +118,29 @@ func parseCreateParams(text string) (models.MenuSectionCreateParams, error) {
 					return params, fmt.Errorf("неверный формат parent_id: %w", err)
 				}
 				params.ParentID = &id
+			}
+		case "prev_id":
+			if value == "null" {
+				params.PrevID = nil
+			} else {
+				id, err := uuid.Parse(value)
+				if err != nil {
+					logger.Error("Invalid prev_id format", err, "value", value)
+					return params, fmt.Errorf("неверный формат prev_id: %w", err)
+				}
+				params.PrevID = &id
+			}
+
+		case "next_id":
+			if value == "null" {
+				params.NextID = nil
+			} else {
+				id, err := uuid.Parse(value)
+				if err != nil {
+					logger.Error("Invalid next_id format", err, "value", value)
+					return params, fmt.Errorf("неверный формат next_id: %w", err)
+				}
+				params.NextID = &id
 			}
 		case "tags":
 			params.Tags = splitTags(value)

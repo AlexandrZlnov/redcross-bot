@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"rrc-bot/internal/config"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/models"
 
@@ -19,7 +20,21 @@ type MenuRepo struct {
 	db *pgxpool.Pool
 }
 
-func NewMenuRepo(db *pgxpool.Pool) *MenuRepo {
+func NewMenuRepo(cfg *config.Config) *MenuRepo {
+	connStr := fmt.Sprintf(
+		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		cfg.Postgres.Host,
+		cfg.Postgres.Port,
+		cfg.Postgres.User,
+		cfg.Postgres.Password,
+		cfg.Postgres.DBName,
+	)
+
+	db, err := pgxpool.New(context.Background(), connStr)
+	if err != nil {
+		panic(fmt.Errorf("failed to connect to menu repo db: %w", err))
+	}
+
 	return &MenuRepo{db: db}
 }
 
@@ -36,7 +51,7 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 
 	query := `
 		INSERT INTO menu_sections (
-			id, parent_id, title, description, text_content, link, created_at, updated_at
+			id, parent_id, prev_id, next_id, title, description, text_content, link, created_at, updated_at
 		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 	`
 	_, err = tx.Exec(
@@ -44,6 +59,8 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 		query,
 		sectionID,
 		params.ParentID,
+		params.PrevID,
+		params.NextID,
 		params.Title,
 		params.Description,
 		params.TextContent,
@@ -77,6 +94,8 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 	return &models.MenuSection{
 		ID:          sectionID,
 		ParentID:    params.ParentID,
+		PrevID:      params.PrevID,
+		NextID:      params.NextID,
 		Title:       params.Title,
 		Description: params.Description,
 		TextContent: params.TextContent,
@@ -227,4 +246,45 @@ func (r *MenuRepo) UpdateMenuSection(ctx context.Context, id uuid.UUID, params m
 		ID:        id,
 		UpdatedAt: now,
 	}, nil
+}
+
+func (r *MenuRepo) GetSubsections(ctx context.Context, parentID uuid.UUID) ([]*models.MenuSection, error) {
+	query := `
+		SELECT id, parent_id, prev_id, next_id, title, description, text_content, link, created_at, updated_at
+		FROM menu_sections
+		WHERE parent_id = $1
+		ORDER BY created_at
+	`
+
+	rows, err := r.db.Query(ctx, query, parentID)
+	if err != nil {
+		logger.Error("failed to get subsections", err, "method", "GetSubsections", "parent_id", parentID)
+		return nil, fmt.Errorf("failed to get subsections: %w", err)
+	}
+	defer rows.Close()
+
+	var subsections []*models.MenuSection
+
+	for rows.Next() {
+		var section models.MenuSection
+		err := rows.Scan(
+			&section.ID,
+			&section.ParentID,
+			&section.PrevID,
+			&section.NextID,
+			&section.Title,
+			&section.Description,
+			&section.TextContent,
+			&section.Link,
+			&section.CreatedAt,
+			&section.UpdatedAt,
+		)
+		if err != nil {
+			logger.Error("failed to scan subsection", err, "method", "GetSubsections")
+			return nil, fmt.Errorf("failed to scan subsection: %w", err)
+		}
+		subsections = append(subsections, &section)
+	}
+
+	return subsections, nil
 }
