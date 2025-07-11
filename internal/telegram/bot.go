@@ -7,17 +7,24 @@ import (
 
 	"rrc-bot/internal/config"
 	"rrc-bot/internal/delivery/telegram"
-	"rrc-bot/internal/user/usecase"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func handleUpdate(bot *tgbotapi.BotAPI, update tgbotapi.Update, service *usecase.Service) {
-	telegram.HandleUpdate(bot, update, service)
+type RRCBot struct {
+	cfg     *config.TelegramConfig
+	handler *telegram.TGHandler
 }
 
-func Start(ctx context.Context, cfg *config.Config, service *usecase.Service) (*tgbotapi.BotAPI, error) {
-	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
+func NewRRCBot(cfg *config.TelegramConfig, handler telegram.TGHandler) *RRCBot {
+	return &RRCBot{
+		cfg:     cfg,
+		handler: &handler,
+	}
+}
+
+func (b *RRCBot) Start(ctx context.Context) (*tgbotapi.BotAPI, error) {
+	bot, err := tgbotapi.NewBotAPI(b.cfg.BotToken)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create Telegram bot: %w", err)
 	}
@@ -36,7 +43,7 @@ func Start(ctx context.Context, cfg *config.Config, service *usecase.Service) (*
 				return
 			default:
 				if update.Message != nil {
-					handleUpdate(bot, update, service)
+					b.handler.HandleUpdate(bot, update)
 				}
 			}
 		}

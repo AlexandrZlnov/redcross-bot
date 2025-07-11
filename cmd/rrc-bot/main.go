@@ -8,15 +8,19 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"rrc-bot/internal/telegram"
 	"syscall"
 	"time"
 
 	"rrc-bot/internal/config"
 	dh "rrc-bot/internal/delivery/http"
+	tg "rrc-bot/internal/delivery/telegram"
 	menurepo "rrc-bot/internal/menu/repository"
 	menucase "rrc-bot/internal/menu/usecase"
 	"rrc-bot/internal/security/usecase"
 	"rrc-bot/internal/security/usecase/repository"
+	userrepo "rrc-bot/internal/user/repository"
+	userusecase "rrc-bot/internal/user/usecase"
 )
 
 func main() {
@@ -40,12 +44,16 @@ func main() {
 	defer db.Close()
 
 	// init TG bot part
-	//employeeRepo := repository.NewEmployeeRepositoryPostgres(db)
-	//regUseCase := usecase.NewService(employeeRepo)
-	//_, err = telegram.Start(ctx, cfg, regUseCase)
-	//if err != nil {
-	//	log.Fatalf("Error starting Telegram bot: %v", err)
-	//}
+	employeeRepo := userrepo.NewEmployeeRepositoryPostgres(db)
+	regUseCase := userusecase.NewService(employeeRepo)
+	tgHandler := tg.NewTelegramHandler(regUseCase)
+
+	tgBot := telegram.NewRRCBot(&cfg.Telegram, *tgHandler)
+
+	_, err = tgBot.Start(ctx)
+	if err != nil {
+		log.Fatalf("Error starting Telegram bot: %v", err)
+	}
 
 	// Initialize dependencies
 	mux := http.NewServeMux()
