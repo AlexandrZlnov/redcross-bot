@@ -2,6 +2,8 @@ package repository_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -152,4 +154,153 @@ func TestCreateMenuSection(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to insert menu section")
 	})
+
+	// Блок тестов для проверки метода GetMenuSectionWithChildren
+	t.Run("Section_with_prev_next_IDs_basic_sequence", func(t *testing.T) {
+		parent, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title: "Parent for Sequence",
+		})
+		require.NoError(t, err)
+
+		// Первый дочерний блок
+		child1, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    "Child 1",
+			ParentID: &parent.ID,
+		})
+		require.NoError(t, err)
+
+		assert.Nil(t, child1.PrevID, "Child 1 should have nil PrevID")
+		assert.Nil(t, child1.NextID, "Child 1 should have nil NextID")
+
+		// Второй дочерний блок
+		child2, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    "Child 2",
+			ParentID: &parent.ID,
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, child1.ID, *child2.PrevID, "Child 2 PrevID should point to Child 1")
+		assert.Nil(t, child2.NextID, "Child 2 should have nil NextID")
+
+		// Проверка next_id дочерних блоков
+		retrievedChild1, err := repo.GetMenuSection(context.Background(), child1.ID)
+		require.NoError(t, err)
+		assert.Equal(t, child2.ID, *retrievedChild1.NextID, "Child 1 NextID should point to Child 2")
+	})
+
+	t.Run("Section_with_prev_next_IDs_three_items", func(t *testing.T) {
+		parent, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title: "Parent for Three",
+		})
+		require.NoError(t, err)
+
+		child1, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    "Child 1",
+			ParentID: &parent.ID,
+		})
+		require.NoError(t, err)
+
+		child2, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    "Child 2",
+			ParentID: &parent.ID,
+		})
+		require.NoError(t, err)
+
+		child3, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    "Child 3",
+			ParentID: &parent.ID,
+		})
+		require.NoError(t, err)
+
+		assert.Nil(t, child1.PrevID, "Child 1 PrevID должен быть nil")
+		assert.Equal(t, child1.ID, *child2.PrevID, "Child 2 PrevID должен указывать на Child 1")
+		assert.Equal(t, child2.ID, *child3.PrevID, "Child 3 PrevID должен указывать на Child 2")
+
+		retrievedChild1, err := repo.GetMenuSection(context.Background(), child1.ID)
+		require.NoError(t, err)
+		assert.Equal(t, child2.ID, *retrievedChild1.NextID, "Child 1 NextID должен указывать на Child 2")
+
+		retrievedChild2, err := repo.GetMenuSection(context.Background(), child2.ID)
+		require.NoError(t, err)
+		assert.Equal(t, child3.ID, *retrievedChild2.NextID, "Child 2 NextID должен указывать на Child 3")
+
+		assert.Nil(t, child3.NextID, "Child 3 NextID should be nil")
+	})
+
+	t.Run("Get_Section_with_Children_and_Tags", func(t *testing.T) {
+		// Создание родительского блока
+		parentTitle := "Parent for Children with Tags"
+		parentTags := []string{"common", "parent_tag1", "parent_tag2"}
+		parent, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title: parentTitle,
+			Tags:  parentTags,
+		})
+		require.NoError(t, err)
+
+		// Создание дочерних блоков
+		child1Title := "Child 1 with Tags"
+		child1Tags := []string{"common", "child1_tag1", "child1_tag2"}
+		child1, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    child1Title,
+			ParentID: &parent.ID,
+			Tags:     child1Tags,
+		})
+		require.NoError(t, err)
+
+		child2Title := "Child 2 with Tags"
+		child2Tags := []string{"common", "child2_tag1", "child2_tag2"}
+		child2, err := repo.CreateMenuSection(context.Background(), models.MenuSectionCreateParams{
+			Title:    child2Title,
+			ParentID: &parent.ID,
+			Tags:     child2Tags,
+		})
+		require.NoError(t, err)
+
+		sectionWithChildren, err := repo.GetMenuSectionWithChildren(context.Background(), parent.ID)
+		require.NoError(t, err)
+
+		// Печать в консоль собранной структуры в JSON формате через функцию PrettyPrint
+		fmt.Printf("GetMenuSectionWithChildren result:\n%s\n", PrettyPrint(sectionWithChildren))
+
+		require.NotNil(t, sectionWithChildren.MenuSection, "MenuSection не должен быть nil")
+		assert.Equal(t, parent.ID, sectionWithChildren.MenuSection.ID, "Возвращаемый section ID должен совпсать с parent ID")
+		assert.Equal(t, parentTitle, sectionWithChildren.MenuSection.Title, "Родительские Title должны совпасть")
+
+		assert.ElementsMatch(t, parentTags, sectionWithChildren.MenuSection.Tags, "Родительские tags должны совпадать")
+
+		assert.Len(t, sectionWithChildren.Children, 2, "Должен иметь 2 дочерних")
+
+		// Проверка 1го дочернего
+		foundChild1 := false
+		for _, child := range sectionWithChildren.Children {
+			if child.ID == child1.ID {
+				foundChild1 = true
+				assert.Equal(t, child1Title, child.Title, "Child 1 Title должен совпадать")
+
+				// Проверка tags 1го дочернего
+				assert.ElementsMatch(t, child1Tags, child.Tags, "Child 1 tags должен совпадать")
+				break
+			}
+		}
+		assert.True(t, foundChild1, "Child 1 отсуствует в sectionWithChildren.Children")
+
+		// Проверка 2го дочернего
+		foundChild2 := false
+		for _, child := range sectionWithChildren.Children {
+			if child.ID == child2.ID {
+				foundChild2 = true
+				assert.Equal(t, child2Title, child.Title, "Child 2 Title должны совпасть")
+
+				// Проверка tags 1го дочернего
+				assert.ElementsMatch(t, child2Tags, child.Tags, "Child 2 tags должны совпасть")
+				break
+			}
+		}
+		assert.True(t, foundChild2, "Child 2 отсуствует в sectionWithChildren.Children")
+	})
+}
+
+func PrettyPrint(i interface{}) string {
+	s, _ := json.MarshalIndent(i, "", "\t")
+	return string(s)
 }

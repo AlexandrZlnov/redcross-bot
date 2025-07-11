@@ -34,10 +34,20 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 	sectionID := uuid.New()
 	now := time.Now().UTC()
 
+	var prevID *uuid.UUID
+	var nextID *uuid.UUID
+
+	if params.ParentID != nil {
+		prevID, nextID, err = r.determinePrevNext(ctx, tx, *params.ParentID)
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	query := `
 		INSERT INTO menu_sections (
-			id, parent_id, title, description, text_content, link, created_at, updated_at
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			id, parent_id, title, description, text_content, link, created_at, updated_at, prev_id, next_id
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 	`
 	_, err = tx.Exec(
 		ctx,
@@ -50,6 +60,8 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 		params.Link,
 		now,
 		now,
+		prevID,
+		nextID,
 	)
 	if err != nil {
 		logger.Error("failed to insert menu section", err, "method", "CreateMenuSection")
@@ -69,22 +81,25 @@ func (r *MenuRepo) CreateMenuSection(ctx context.Context, params models.MenuSect
 		}
 	}
 
+	if prevID != nil {
+		query = `
+		UPDATE menu_sections 
+		SET next_id = $1 
+		WHERE id = $2
+		`
+		_, err = tx.Exec(ctx, query, sectionID, *prevID)
+		if err != nil {
+			logger.Error("failed to update previous section's next_id", err, "method", "CreateMenuSection", "prevID", prevID)
+			return nil, fmt.Errorf("failed to update previous section's next_id: %w", err)
+		}
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		logger.Error("failed to commit transaction", err, "method", "CreateMenuSection")
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
-	return &models.MenuSection{
-		ID:          sectionID,
-		ParentID:    params.ParentID,
-		Title:       params.Title,
-		Description: params.Description,
-		TextContent: params.TextContent,
-		Link:        params.Link,
-		CreatedAt:   now,
-		UpdatedAt:   now,
-		Tags:        params.Tags,
-	}, nil
+	return r.GetMenuSection(ctx, sectionID)
 }
 
 func (r *MenuRepo) getOrCreateTagIDs(ctx context.Context, tx pgx.Tx, tags []string) ([]int, error) {
@@ -227,4 +242,64 @@ func (r *MenuRepo) UpdateMenuSection(ctx context.Context, id uuid.UUID, params m
 		ID:        id,
 		UpdatedAt: now,
 	}, nil
+}
+
+func (r *MenuRepo) determinePrevNext(ctx context.Context, tx pgx.Tx, parentID uuid.UUID) (*uuid.UUID, *uuid.UUID, error) {
+	var prevID *uuid.UUID
+	query := `
+	SELECT id FROM menu_sections
+	WHERE parent_id = $1
+	ORDER BY created_at DESC LIMIT 1
+	`
+	err := tx.QueryRow(ctx, query, parentID).Scan(&prevID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			// нет children блоков
+			return nil, nil, nil
+		}
+		logger.Error("failed to determine prev/next IDs", err, "method", "determinePrevNext", "parentID", parentID)
+		return nil, nil, fmt.Errorf("failed to determine prev/next IDs: %w", err)
+	}
+	return prevID, nil, nil
+}
+
+func (r *MenuRepo) GetMenuSection(ctx context.Context, id uuid.UUID) (*models.MenuSection, error) {
+	query := `
+		SELECT 
+			ms.id, ms.parent_id, ms.title, ms.description, ms.text_content, ms.link, ms.created_at, ms.updated_at,
+			COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags,
+			ms.prev_id, ms.next_id
+		FROM menu_sections ms
+		LEFT JOIN menu_section_tags mst ON ms.id = mst.section_id
+		LEFT JOIN tags t ON mst.tag_id = t.id
+		WHERE ms.id = $1
+		GROUP BY ms.id
+	`
+
+	row := r.db.QueryRow(ctx, query, id)
+
+	var section models.MenuSection
+	err := row.Scan(
+		&section.ID,
+		&section.ParentID,
+		&section.Title,
+		&section.Description,
+		&section.TextContent,
+		&section.Link,
+		&section.CreatedAt,
+		&section.UpdatedAt,
+		&section.Tags,
+		&section.PrevID,
+		&section.NextID,
+	)
+
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("menu section with id %s not found: %w", id, err)
+		}
+		logger.Error("failed to get menu section", err, "id", id)
+		return nil, fmt.Errorf("failed to get menu section: %w", err)
+	}
+
+	return &section, nil
 }

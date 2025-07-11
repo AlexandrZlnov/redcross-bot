@@ -16,6 +16,8 @@ type MenuSection struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	Tags        []string
+	PrevID      *uuid.UUID
+	NextID      *uuid.UUID
 }
 
 type MenuSectionCreateParams struct {
@@ -33,4 +35,9 @@ type MenuSectionUpdateParams struct {
 	TextContent *[]byte
 	Link        *string
 	Tags        *[]string
+}
+
+type MenuSectionWithChildren struct {
+	MenuSection *MenuSection
+	Children    []*MenuSection
 }
