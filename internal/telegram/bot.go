@@ -2,7 +2,6 @@ package telegram
 
 import (
 	"context"
-	"fmt"
 	"log"
 
 	"rrc-bot/internal/config"
@@ -14,27 +13,28 @@ import (
 type RRCBot struct {
 	cfg     *config.TelegramConfig
 	handler *telegram.TGHandler
+	botApi  *tgbotapi.BotAPI
+
+	TimeOut, Offset int
 }
 
-func NewRRCBot(cfg *config.TelegramConfig, handler telegram.TGHandler) *RRCBot {
+func NewRRCBot(cfg *config.TelegramConfig, handler *telegram.TGHandler, botApi *tgbotapi.BotAPI) *RRCBot {
 	return &RRCBot{
 		cfg:     cfg,
-		handler: &handler,
+		handler: handler,
+		botApi:  botApi,
+		TimeOut: 60,
+		Offset:  0,
 	}
 }
 
-func (b *RRCBot) Start(ctx context.Context) (*tgbotapi.BotAPI, error) {
-	bot, err := tgbotapi.NewBotAPI(b.cfg.BotToken)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create Telegram bot: %w", err)
-	}
+func (b *RRCBot) Start(ctx context.Context) {
+	log.Printf("Authorized on account %s", b.botApi.Self.UserName)
 
-	log.Printf("Authorized on account %s", bot.Self.UserName)
+	u := tgbotapi.NewUpdate(b.TimeOut)
+	u.Timeout = b.Offset
 
-	u := tgbotapi.NewUpdate(0)
-	u.Timeout = 60
-
-	updates := bot.GetUpdatesChan(u)
+	updates := b.botApi.GetUpdatesChan(u)
 
 	go func() {
 		for update := range updates {
@@ -43,11 +43,9 @@ func (b *RRCBot) Start(ctx context.Context) (*tgbotapi.BotAPI, error) {
 				return
 			default:
 				if update.Message != nil {
-					b.handler.HandleUpdate(bot, update)
+					b.handler.HandleUpdate(ctx, update)
 				}
 			}
 		}
 	}()
-
-	return bot, nil
 }

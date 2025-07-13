@@ -1,107 +1,79 @@
 package usecase
 
 import (
+	"context"
+
 	"rrc-bot/internal/user/domain"
 	"rrc-bot/internal/user/repository"
 )
 
-const (
-	StatusApproved  = "Approved"
-	StatusPending   = "Pending"
-	StatusDeclined  = "Declined"
-	StatusRequested = "Access requested"
-	StatusGranted   = "Access granted"
-	StatusBlocked   = "Access blocked"
-)
-
 type Service struct {
 	repo repository.EmployeeRepository
+	// todo: add memcached for user and statuses
+}
+
+type UserService interface {
+	ExistRequest(ctx context.Context, TGID int64) (bool, error)
+	CreateRequest(ctx context.Context, TGID int64, name, message string) error
+	CheckOrRequestAccess(ctx context.Context, TGID int64, tgName string) (status UserStatus, err error)
+
+	// scheduler
+	GetPendingRequests(ctx context.Context, limit int) ([]*domain.EmployeeRequest, error)
+	ApproveRequest(ctx context.Context, requestID int) error
+	DeclineRequest(ctx context.Context, requestID int) error
 }
 
 func NewService(repo repository.EmployeeRepository) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) CheckOrRequestAccess(tgID int64, tgName string) (status string, err error) {
-	employee, err := s.repo.GetEmployeeByTGID(tgID)
-	if err != nil {
-		return "", err
-	}
-
-	if employee == nil {
-		newEmployee := &domain.Employee{
-			TGName:    tgName,
-			TGID:      tgID,
-			IsBlocked: false,
-		}
-		err = s.repo.CreateEmployee(newEmployee)
-		if err != nil {
-			return "", err
-		}
-		err = s.repo.CreateEmployeeRequest(newEmployee)
-		if err != nil {
-			return "", err
-		}
-		return StatusRequested, nil
-	}
-
-	if employee.IsBlocked {
-		return StatusBlocked, nil
-	}
-
-	employeeRequest, err := s.repo.GetEmployeeRequestByID(employee.ID)
-	if err != nil {
-		return "", err
-	}
-	if employeeRequest == nil {
-		err = s.repo.CreateEmployeeRequest(employee)
-		if err != nil {
-			return "", err
-		}
-		return StatusRequested, nil
-	}
-	switch employeeRequest.Status {
-	case StatusApproved:
-		return StatusGranted, nil
-	case StatusPending:
-		return StatusRequested, nil
-	case StatusDeclined:
-		return StatusBlocked, nil
-	default:
-		return StatusBlocked, nil
-	}
+func (s *Service) ExistRequest(ctx context.Context, TGID int64) (bool, error) {
+	return s.repo.ExistRequest(ctx, TGID)
 }
 
-func (s *Service) GetPendingRequests(limit int) ([]domain.EmployeeRequest, []domain.Employee, error) {
-	requests, err := s.repo.GetPendingRequests(limit)
-	if err != nil {
-		return nil, nil, err
-	}
-	var employeeIDs []int64
-	for _, request := range requests {
-		employeeIDs = append(employeeIDs, request.EmployeeID)
-	}
-
-	employees, err := s.repo.GetEmployeesByIDs(employeeIDs)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return requests, employees, nil
+func (s *Service) CreateRequest(ctx context.Context, TGID int64, name, message string) error {
+	return s.repo.CreateRequest(ctx, &repository.Request{
+		TGID:        TGID,
+		TGName:      name,
+		RequestInfo: message,
+	})
 }
 
-func (s *Service) ApproveRequest(requestID int) error {
-	err := s.repo.UpdateEmployeeRequestStatus(requestID, "Approved")
-	if err != nil {
-		return err
-	}
+// todo: refactoring, remove use form method
+func (s *Service) GetPendingRequests(ctx context.Context, limit int) ([]*domain.EmployeeRequest, error) {
+	//requests, err := s.repo.GetPendingRequests(limit)
+	//if err != nil {
+	//	return nil, nil, err
+	//}
+	//var employeeIDs []int64
+	//for _, request := range requests {
+	//	employeeIDs = append(employeeIDs, request.EmployeeID)
+	//}
+	//
+	//employees, err := s.repo.GetEmployeesByIDs(employeeIDs)
+	//if err != nil {
+	//	return nil, nil, err
+	//}
+	//
+	//return requests, employees, nil
+
+	return nil, nil
+}
+
+func (s *Service) ApproveRequest(ctx context.Context, requestID int) error {
+	//err := s.repo.UpdateEmployeeRequestStatus(requestID, "Approved")
+	//if err != nil {
+	//	return err
+	//}
+
 	return nil
 }
 
-func (s *Service) DeclineRequest(requestID int) error {
-	err := s.repo.UpdateEmployeeRequestStatus(requestID, "Declined")
-	if err != nil {
-		return err
-	}
+func (s *Service) DeclineRequest(ctx context.Context, requestID int) error {
+	//err := s.repo.UpdateEmployeeRequestStatus(requestID, "Declined")
+	//if err != nil {
+	//	return err
+	//}
+
 	return nil
 }

@@ -1,48 +1,133 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"rrc-bot/internal/logger"
-	"rrc-bot/internal/user/domain"
 
 	"github.com/lib/pq"
 )
 
 const (
-	insertQuery        = `INSERT INTO employees (tg_name, tg_id, created_at, is_blocked) VALUES ($1, $2, NOW(), $3)`
-	insertRequestQuery = `INSERT INTO employee_requests (employee_id, request_info, status) VALUES ($1, $2, $3)`
-	getByIdQuery       = `SELECT id, employee_id, created_at, status FROM employee_requests WHERE employee_id = $1`
-	findPendingQuery   = `SELECT id, employee_id, created_at, status FROM employee_requests WHERE status = 'Pending' LIMIT $1`
-	findByTgIDQuery    = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = $1`
-	findByTGIDSQuery   = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = ANY($1)`
-	updateStatusQuery  = `UPDATE employee_requests SET status = $1 WHERE id = $2`
+	findByTgIDQuery = `SELECT id, tg_name, tg_id, is_blocked, created_at, updated_at FROM employee WHERE tg_id = $1`
+
+	existRequest       = `select EXISTS (select * from employee_requests where tg_id = $1)`
+	insertRequestQuery = `INSERT INTO employee_requests (tg_id, tg_name, request_info) VALUES ($1, $2, $3)`
+	findRequestQuery   = `SELECT * FROM employee_requests WHERE tg_id = $1`
+
+	insertQuery = `INSERT INTO employees (tg_name, tg_id, ) VALUES ($1, $2, $3)`
+
+	findPendingQuery  = `SELECT id, employee_id, created_at, status FROM employee_requests WHERE status = 'Pending' LIMIT $1`
+	findByTGIDSQuery  = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = ANY($1)`
+	updateStatusQuery = `UPDATE employee_requests SET status = $1 WHERE id = $2`
 )
 
-func (r *EmployeeRepositoryPostgres) CreateEmployee(employee *domain.Employee) error {
-	logger.Debug("Creating employee with TGID %d and TGName %s", employee.TGID, employee.TGName)
-
-	_, err := r.db.Exec(insertQuery, employee.TGName, employee.TGID, employee.IsBlocked)
-
-	return err
+type Employee struct {
+	ID        int64     `db:"id"`
+	TGName    string    `db:"tg_name"`
+	TGID      int64     `db:"tg_id"`
+	IsBlocked bool      `db:"is_blocked"`
+	CreatedAt time.Time `db:"created_at"`
+	UpdatedAt time.Time `db:"updated_at"`
+}
+type Request struct {
+	ID          int64     `db:"id"`
+	TGID        int64     `db:"tg_id"`
+	TGName      string    `db:"tg_name"`
+	Status      string    `db:"status"`
+	RequestInfo string    `db:"request_info"`
+	CreatedAt   time.Time `db:"created_at"`
+	UpdatedAt   time.Time `db:"updated_at"`
 }
 
-func (r *EmployeeRepositoryPostgres) CreateEmployeeRequest(employee *domain.Employee) error {
+var EmpErrNotFound = errors.New("employee not found")
+var EmpRequestErrNotFound = errors.New("employee not found")
+
+func (r *EmployeeRepositoryPostgres) GetByTGID(_ context.Context, tgID int64) (*Employee, error) {
+	logger.Debug("Fetching employee by TGID %d", tgID)
+
+	var employee Employee
+
+	err := r.db.QueryRow(findByTgIDQuery, tgID).Scan(
+		&employee.ID,
+		&employee.TGName,
+		&employee.TGID,
+		&employee.IsBlocked,
+		&employee.CreatedAt,
+		&employee.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, EmpErrNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &employee, nil
+}
+
+func (r *EmployeeRepositoryPostgres) ExistRequest(_ context.Context, TGID int64) (bool, error) {
+	var exist bool
+
+	err := r.db.QueryRow(existRequest, TGID).Scan(&exist)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return exist, EmpRequestErrNotFound // No request found
+		}
+
+		return exist, err
+	}
+
+	return exist, nil
+}
+
+func (r *EmployeeRepositoryPostgres) CreateRequest(_ context.Context, employee *Request) error {
 	logger.Debug("Creating employee request for employee ID %d", employee.ID)
 
-	_, err := r.db.Exec(insertRequestQuery, employee.ID, "Request Info", true) // todo: добавить информацию из бота
+	_, err := r.db.Exec(insertRequestQuery, employee.TGID, employee.TGName, employee.RequestInfo)
 
 	return err
 }
 
-func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*domain.EmployeeRequest, error) {
+func (r *EmployeeRepositoryPostgres) FindRequest(_ context.Context, TGID int64) (*Request, error) {
+	logger.Debug("Fetching employee request for employee ID %d", TGID)
+
+	var request Request
+	err := r.db.QueryRow(findRequestQuery, TGID).Scan(
+		&request.ID,
+		&request.TGID,
+		&request.TGName,
+		&request.RequestInfo,
+		&request.Status,
+		&request.CreatedAt,
+		&request.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &request, nil
+}
+
+func (r *EmployeeRepositoryPostgres) CreateEmployee(cxt context.Context, employee *Employee) error {
+	logger.Debug("Creating employee with TGID %d and TGName %s", employee.TGID, employee.TGName)
+
+	_, err := r.db.Exec(insertQuery, employee.TGName, employee.TGID, employee.IsBlocked) // todo: add transaction
+
+	return err
+}
+
+func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*Request, error) {
 	logger.Debug("Fetching employee request for employee ID %d", employeeID)
 
-	var request domain.EmployeeRequest
-	err := r.db.QueryRow(getByIdQuery, employeeID).Scan(
+	var request Request
+	err := r.db.QueryRow(findRequestQuery, employeeID).Scan(
 		&request.ID,
-		&request.EmployeeID,
+		&request.TGID,
 		&request.CreatedAt,
 		&request.Status,
 	)
@@ -57,7 +142,7 @@ func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*
 	return &request, nil
 }
 
-func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]domain.EmployeeRequest, error) {
+func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]Request, error) {
 	logger.Debug("Fetching pending employee requests with limit %d", limit)
 
 	rows, err := r.db.Query(findPendingQuery, limit)
@@ -66,10 +151,10 @@ func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]domain.Emp
 	}
 	defer rows.Close()
 
-	var requests []domain.EmployeeRequest
+	var requests []Request
 	for rows.Next() {
-		var request domain.EmployeeRequest
-		if err := rows.Scan(&request.ID, &request.EmployeeID, &request.CreatedAt, &request.Status); err != nil {
+		var request Request
+		if err := rows.Scan(&request.ID, &request.TGID, &request.CreatedAt, &request.Status); err != nil {
 			return nil, err
 		}
 		requests = append(requests, request)
@@ -78,25 +163,7 @@ func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]domain.Emp
 	return requests, nil
 }
 
-func (r *EmployeeRepositoryPostgres) GetEmployeeByTGID(tgID int64) (*domain.Employee, error) {
-	logger.Debug("Fetching employee by TGID %d", tgID)
-
-	var employee domain.Employee
-	err := r.db.QueryRow(findByTgIDQuery, tgID).Scan(
-		&employee.ID,
-		&employee.TGName,
-		&employee.TGID,
-		&employee.CreatedAt,
-		&employee.IsBlocked,
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return &employee, nil
-}
-
-func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]domain.Employee, error) {
+func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]Employee, error) {
 	logger.Debug("Fetching employees by TGIDs %v", tgIDs)
 
 	rows, err := r.db.Query(findByTGIDSQuery, pq.Array(tgIDs))
@@ -105,9 +172,9 @@ func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]domain.
 	}
 	defer rows.Close()
 
-	var employees []domain.Employee
+	var employees []Employee
 	for rows.Next() {
-		var employee domain.Employee
+		var employee Employee
 		if err := rows.Scan(&employee.ID, &employee.TGName, &employee.TGID, &employee.CreatedAt, &employee.IsBlocked); err != nil {
 			return nil, err
 		}

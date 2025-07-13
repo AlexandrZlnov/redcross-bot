@@ -3,8 +3,8 @@ package handler
 import (
 	"context"
 	"fmt"
-	"rrc-bot/internal/menu/feedback/models"
-	"rrc-bot/internal/menu/feedback/repository"
+	"rrc-bot/internal/feedback/models"
+	"rrc-bot/internal/feedback/repository"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )

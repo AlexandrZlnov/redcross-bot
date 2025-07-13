@@ -8,7 +8,7 @@ CREATE TABLE users (
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_users_username ON users(username); -- Индекс для быстрого поиска по логину
+CREATE INDEX idx_users_username ON users(username);
 
 -- +goose Down
 DROP TABLE users;

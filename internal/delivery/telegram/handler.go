@@ -1,6 +1,9 @@
 package telegram
 
 import (
+	"context"
+	"sync"
+
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
 
@@ -9,27 +12,81 @@ import (
 
 type TGHandler struct {
 	userUseCase *usecase.Service
+	bot         *tgbotapi.BotAPI
+
+	userState map[int64]UserState
+	mu        sync.Mutex
 }
 
-func NewTelegramHandler(userUseCase *usecase.Service) *TGHandler {
+func NewTelegramHandler(userUseCase *usecase.Service, bot *tgbotapi.BotAPI) *TGHandler {
 	return &TGHandler{
 		userUseCase: userUseCase,
+		bot:         bot,
+		userState:   make(map[int64]UserState),
+		mu:          sync.Mutex{},
 	}
 }
 
-func (h *TGHandler) HandleUpdate(bot *tgbotapi.BotAPI, update tgbotapi.Update) {
+const (
+	start        = "start"
+	registration = "registration"
+	search       = "search"
+	feedback     = "feedback"
+	menu         = "menu"
+)
+
+func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	logger.Debug("Received update from Telegram ID %d", update.Message.From.ID)
 
-	if update.CallbackQuery != nil {
-		HandleCallbackQuery(bot, update, service)
+	// check command first
+	switch update.Message.Command() {
+	case start:
+		t.handleStart(ctx, update)
+
+		return
+	case registration:
+		t.handleRegistration(ctx, update)
+
+		return
+	case search:
+		t.handleSearch(ctx, update)
+
+		return
+	case feedback:
+		// todo: добавить тут сбор фидбека
+		return
+	case menu:
+		t.handleMenu(ctx, update)
+
+		return
+	default:
+		//none
+	}
+
+	userState := t.userState[update.Message.From.ID]
+	switch userState.Command {
+	case registration: // read a message from registration
+		t.handleRegistrationMessage(ctx, update)
+
+		return
+	case search:
+		t.handleSearchMessage(ctx, update)
+
 		return
 	}
 
-	switch update.Message.Text {
-	case "/start":
-		handleStart(bot, update, service)
-	default:
-		// TODO: Handle other commands or messages
-	}
+	// check text message
+
+	//if update.CallbackQuery != nil {
+	//	HandleCallbackQuery(bot, update, service)
+	//	return
+	//}
+	//
+	//switch update.Message.Text {
+	//case "/start":
+	//	handleStart(bot, update, service)
+	//default:
+	//	// TODO: Handle other commands or messages
+	//}
 
 }

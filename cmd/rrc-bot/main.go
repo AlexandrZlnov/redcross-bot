@@ -8,19 +8,21 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"rrc-bot/internal/telegram"
 	"syscall"
 	"time"
 
 	"rrc-bot/internal/config"
 	dh "rrc-bot/internal/delivery/http"
-	tg "rrc-bot/internal/delivery/telegram"
+	tghandler "rrc-bot/internal/delivery/telegram"
 	menurepo "rrc-bot/internal/menu/repository"
 	menucase "rrc-bot/internal/menu/usecase"
 	"rrc-bot/internal/security/usecase"
 	"rrc-bot/internal/security/usecase/repository"
+	"rrc-bot/internal/telegram"
 	userrepo "rrc-bot/internal/user/repository"
 	userusecase "rrc-bot/internal/user/usecase"
+
+	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
 func main() {
@@ -44,16 +46,19 @@ func main() {
 	defer db.Close()
 
 	// init TG bot part
+	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
+	if err != nil {
+		log.Fatalf("failed to create Telegram bot: %s", err)
+	}
+
 	employeeRepo := userrepo.NewEmployeeRepositoryPostgres(db)
 	regUseCase := userusecase.NewService(employeeRepo)
-	tgHandler := tg.NewTelegramHandler(regUseCase)
+	tgHandler := tghandler.NewTelegramHandler(regUseCase, bot)
 
-	tgBot := telegram.NewRRCBot(&cfg.Telegram, *tgHandler)
+	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
+	tgBot.Start(ctx)
 
-	_, err = tgBot.Start(ctx)
-	if err != nil {
-		log.Fatalf("Error starting Telegram bot: %v", err)
-	}
+	log.Println("tgbot started")
 
 	// Initialize dependencies
 	mux := http.NewServeMux()

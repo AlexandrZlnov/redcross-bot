@@ -3,10 +3,9 @@ package repository
 import (
 	"context"
 	"os"
+	"rrc-bot/internal/feedback/models"
 	"testing"
 	"time"
-
-	"rrc-bot/internal/menu/feedback/models"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"

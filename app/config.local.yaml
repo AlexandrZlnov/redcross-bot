@@ -10,7 +10,7 @@ postgres:
   dbname: postgres
 
 telegram:
-  bot_token: 1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZ
+  bot_token: pooop
   webhook_url: https://your-domain.com/telegram/webhook
   admin_chat_id: 1234567890
 
