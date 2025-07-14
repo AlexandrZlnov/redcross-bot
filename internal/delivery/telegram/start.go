@@ -38,6 +38,18 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 		return
 	}
 
+	if err != nil {
+		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
+
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, AccessErrMessage)
+		_, err = t.bot.Send(msg)
+		if err != nil {
+			logger.Error("Telegram bot error: %v", err, "Error sending access requested message from telegram ID", tgID)
+
+			return
+		}
+	}
+
 	switch status {
 	case usecase.Requested:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, RequestedMessage)

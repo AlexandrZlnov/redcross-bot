@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 
-	"rrc-bot/internal/user/domain"
 	"rrc-bot/internal/user/repository"
 )
 
@@ -18,7 +17,7 @@ type UserService interface {
 	CheckOrRequestAccess(ctx context.Context, TGID int64, tgName string) (status UserStatus, err error)
 
 	// scheduler
-	GetPendingRequests(ctx context.Context, limit int) ([]*domain.EmployeeRequest, error)
+	GetPendingRequests(ctx context.Context, limit int) ([]*repository.Request, error)
 	ApproveRequest(ctx context.Context, requestID int) error
 	DeclineRequest(ctx context.Context, requestID int) error
 }
@@ -39,25 +38,13 @@ func (s *Service) CreateRequest(ctx context.Context, TGID int64, name, message s
 	})
 }
 
-// todo: refactoring, remove use form method
-func (s *Service) GetPendingRequests(ctx context.Context, limit int) ([]*domain.EmployeeRequest, error) {
-	//requests, err := s.repo.GetPendingRequests(limit)
-	//if err != nil {
-	//	return nil, nil, err
-	//}
-	//var employeeIDs []int64
-	//for _, request := range requests {
-	//	employeeIDs = append(employeeIDs, request.EmployeeID)
-	//}
-	//
-	//employees, err := s.repo.GetEmployeesByIDs(employeeIDs)
-	//if err != nil {
-	//	return nil, nil, err
-	//}
-	//
-	//return requests, employees, nil
+func (s *Service) GetPendingRequests(ctx context.Context, limit int) ([]*repository.Request, error) {
+	requests, err := s.repo.GetPendingRequests(limit)
+	if err != nil {
+		return nil, err
+	}
 
-	return nil, nil
+	return requests, nil
 }
 
 func (s *Service) ApproveRequest(ctx context.Context, requestID int) error {

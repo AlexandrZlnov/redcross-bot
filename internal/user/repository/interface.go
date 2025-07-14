@@ -9,6 +9,7 @@ type EmployeeRepository interface {
 	ExistRequest(ctx context.Context, TGID int64) (bool, error)
 	FindRequest(ctx context.Context, TGID int64) (*Request, error)
 	CreateRequest(ctx context.Context, request *Request) error
+	GetPendingRequests(limit int) ([]*Request, error)
 
 	//CreateEmployee(employee *domain.Employee) error
 	//GetEmployeeRequestByID(employeeID int64) (*domain.EmployeeRequest, error)

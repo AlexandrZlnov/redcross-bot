@@ -10,12 +10,12 @@ CREATE TABLE employee (
 );
 
 CREATE TYPE request_status AS ENUM (
-    'pending',
-    'approved',
-    'denied',
-    'requested',
-    'granted',
-    'blocked'
+    'Pending',
+    'Approved',
+    'Denied',
+    'Requested',
+    'Granted',
+    'Blocked'
 );
 
 CREATE TABLE employee_requests (

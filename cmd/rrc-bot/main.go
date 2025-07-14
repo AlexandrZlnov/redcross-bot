@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"rrc-bot/internal/scheduler"
 	"syscall"
 	"time"
 
@@ -73,6 +74,10 @@ func main() {
 	authSvc := usecase.NewAuthService(authRepo, cfg.Auth)
 	authHandler := dh.NewAuthHandler(authSvc, cfg.Auth)
 	router = dh.SetupRouterAuth(router, authHandler)
+
+	// admin notifier
+	adminNotifier := scheduler.NewNotifier(&cfg.Telegram, regUseCase, bot)
+	adminNotifier.StartNotifyRequestsAdmin(ctx)
 
 	// Start HTTP server
 	server := &http.Server{

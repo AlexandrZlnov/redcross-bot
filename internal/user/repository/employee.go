@@ -17,10 +17,10 @@ const (
 	existRequest       = `select EXISTS (select * from employee_requests where tg_id = $1)`
 	insertRequestQuery = `INSERT INTO employee_requests (tg_id, tg_name, request_info) VALUES ($1, $2, $3)`
 	findRequestQuery   = `SELECT * FROM employee_requests WHERE tg_id = $1`
+	findPendingQuery   = `SELECT id, tg_id, tg_name, request_info, status, created_at, updated_at FROM employee_requests WHERE status = 'Pending' LIMIT $1`
 
 	insertQuery = `INSERT INTO employees (tg_name, tg_id, ) VALUES ($1, $2, $3)`
 
-	findPendingQuery  = `SELECT id, employee_id, created_at, status FROM employee_requests WHERE status = 'Pending' LIMIT $1`
 	findByTGIDSQuery  = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = ANY($1)`
 	updateStatusQuery = `UPDATE employee_requests SET status = $1 WHERE id = $2`
 )
@@ -142,7 +142,7 @@ func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*
 	return &request, nil
 }
 
-func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]Request, error) {
+func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]*Request, error) {
 	logger.Debug("Fetching pending employee requests with limit %d", limit)
 
 	rows, err := r.db.Query(findPendingQuery, limit)
@@ -151,13 +151,22 @@ func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]Request, e
 	}
 	defer rows.Close()
 
-	var requests []Request
+	var requests []*Request
 	for rows.Next() {
 		var request Request
-		if err := rows.Scan(&request.ID, &request.TGID, &request.CreatedAt, &request.Status); err != nil {
+		if err := rows.Scan(
+			&request.ID,
+			&request.TGID,
+			&request.TGName,
+			&request.RequestInfo,
+			&request.Status,
+			&request.CreatedAt,
+			&request.UpdatedAt,
+		); err != nil {
 			return nil, err
 		}
-		requests = append(requests, request)
+
+		requests = append(requests, &request)
 	}
 
 	return requests, nil
