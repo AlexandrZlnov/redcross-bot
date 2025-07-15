@@ -13,16 +13,15 @@ import (
 
 const (
 	findByTgIDQuery = `SELECT id, tg_name, tg_id, is_blocked, created_at, updated_at FROM employee WHERE tg_id = $1`
+	insertQuery     = `INSERT INTO employee (tg_name, tg_id, is_blocked) VALUES ($1, $2, $3)`
 
 	existRequest       = `select EXISTS (select * from employee_requests where tg_id = $1)`
 	insertRequestQuery = `INSERT INTO employee_requests (tg_id, tg_name, request_info) VALUES ($1, $2, $3)`
-	findRequestQuery   = `SELECT * FROM employee_requests WHERE tg_id = $1`
+	findRequestQuery   = `SELECT id, tg_id, tg_name, request_info, status, created_at, updated_at FROM employee_requests WHERE tg_id = $1`
 	findPendingQuery   = `SELECT id, tg_id, tg_name, request_info, status, created_at, updated_at FROM employee_requests WHERE status = 'Pending' LIMIT $1`
+	updateStatusQuery  = `UPDATE employee_requests SET status = $1 WHERE tg_id = $2`
 
-	insertQuery = `INSERT INTO employees (tg_name, tg_id, ) VALUES ($1, $2, $3)`
-
-	findByTGIDSQuery  = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = ANY($1)`
-	updateStatusQuery = `UPDATE employee_requests SET status = $1 WHERE id = $2`
+	findByTGIDSQuery = `SELECT id, tg_name, tg_id, created_at, is_blocked FROM employee WHERE tg_id = ANY($1)`
 )
 
 type Employee struct {
@@ -106,19 +105,15 @@ func (r *EmployeeRepositoryPostgres) FindRequest(_ context.Context, TGID int64) 
 		&request.CreatedAt,
 		&request.UpdatedAt,
 	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, EmpRequestErrNotFound
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
 	return &request, nil
-}
-
-func (r *EmployeeRepositoryPostgres) CreateEmployee(cxt context.Context, employee *Employee) error {
-	logger.Debug("Creating employee with TGID %d and TGName %s", employee.TGID, employee.TGName)
-
-	_, err := r.db.Exec(insertQuery, employee.TGName, employee.TGID, employee.IsBlocked) // todo: add transaction
-
-	return err
 }
 
 func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*Request, error) {
@@ -193,10 +188,18 @@ func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]Employe
 	return employees, nil
 }
 
-func (r *EmployeeRepositoryPostgres) UpdateEmployeeRequestStatus(requestID int, status string) error {
-	logger.Debug("Updating employee request status for request ID %d to status %s", requestID, status)
+func (r *EmployeeRepositoryPostgres) Create(ctx context.Context, employee *Employee) error {
+	logger.Debug("Creating employee with TGID %d and TGName %s", employee.TGID, employee.TGName)
 
-	_, err := r.db.Exec(updateStatusQuery, status, requestID)
+	_, err := r.db.Exec(insertQuery, employee.TGName, employee.TGID, employee.IsBlocked) // todo: add transaction
+
+	return err
+}
+
+func (r *EmployeeRepositoryPostgres) UpdateStatus(ctx context.Context, TGID int64, status UserStatus) error {
+	logger.Debug("Updating employee request status for TGID %d to status %s", TGID, status)
+
+	_, err := r.db.Exec(updateStatusQuery, status, TGID)
 
 	return err
 }

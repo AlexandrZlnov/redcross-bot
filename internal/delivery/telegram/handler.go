@@ -36,9 +36,19 @@ const (
 )
 
 func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
-	logger.Debug("Received update from Telegram ID %d", update.Message.From.ID)
+	fromId := extractId(update)
 
-	// check command first
+	logger.Debug("Received update from Telegram ID %d", fromId)
+
+	// check callback
+	if update.CallbackQuery != nil {
+		logger.Debug("CallbackQuery received from Telegram ID")
+
+		t.handleCallback(ctx, update)
+
+		return
+	}
+
 	switch update.Message.Command() {
 	case start:
 		t.handleStart(ctx, update)
@@ -74,19 +84,12 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 
 		return
 	}
+}
 
-	// check text message
+func extractId(update tgbotapi.Update) *int64 {
+	if update.CallbackQuery != nil {
+		return &update.CallbackQuery.From.ID
+	}
 
-	//if update.CallbackQuery != nil {
-	//	HandleCallbackQuery(bot, update, service)
-	//	return
-	//}
-	//
-	//switch update.Message.Text {
-	//case "/start":
-	//	handleStart(bot, update, service)
-	//default:
-	//	// TODO: Handle other commands or messages
-	//}
-
+	return &update.Message.From.ID
 }

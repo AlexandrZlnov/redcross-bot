@@ -7,7 +7,6 @@ import (
 
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/repository"
-	"rrc-bot/internal/user/usecase"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -51,7 +50,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 	}
 
 	switch status {
-	case usecase.Requested:
+	case repository.Requested:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, RequestedMessage)
 
 		_, err = t.bot.Send(msg)
@@ -60,7 +59,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 
 			return
 		}
-	case usecase.Granted:
+	case repository.Granted:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, WelcomeMessage)
 
 		msg.ReplyMarkup = models.RegistrationMainBoard() // todo: добавить в меню здесь
@@ -71,7 +70,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 
 			return
 		}
-	case usecase.Blocked:
+	case repository.Blocked:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, BlockedErrMessage)
 		_, err = t.bot.Send(msg)
 		if err != nil {

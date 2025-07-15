@@ -2,9 +2,11 @@ package usecase
 
 import (
 	"context"
+
+	"rrc-bot/internal/user/repository"
 )
 
-func (s *Service) CheckOrRequestAccess(ctx context.Context, tgID int64, tgName string) (status UserStatus, err error) {
+func (s *Service) CheckOrRequestAccess(ctx context.Context, tgID int64, tgName string) (status repository.UserStatus, err error) {
 	employee, err := s.repo.GetByTGID(ctx, tgID)
 	if err != nil {
 		return "", err
@@ -17,19 +19,19 @@ func (s *Service) CheckOrRequestAccess(ctx context.Context, tgID int64, tgName s
 
 	switch {
 	case employee != nil && !employee.IsBlocked:
-		return Granted, nil
+		return repository.Granted, nil
 	case employee == nil || employee.IsBlocked:
-		return Blocked, nil
+		return repository.Blocked, nil
 	default:
 		//none
 	}
 
 	switch existRequest.Status {
 	case "Pending":
-		return Pending, nil
+		return repository.Pending, nil
 	case "Approved":
-		return Approved, nil
+		return repository.Approved, nil
 	default:
-		return Denied, nil
+		return repository.Denied, nil
 	}
 }

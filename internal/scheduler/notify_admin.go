@@ -52,18 +52,18 @@ func (n *Notifier) notifyRequestsAdmin(ctx context.Context) {
 	messageText = "Новые запросы на доступ:\n\n"
 	keyboard := tgbotapi.NewInlineKeyboardMarkup()
 
-	for i := range pendingRequests {
+	for _, req := range pendingRequests {
 		messageText += fmt.Sprintf(
 			"Пользователь: @%s\nID: %d\nДата: %s\n info:%s",
-			pendingRequests[i].TGName, pendingRequests[i].TGID, pendingRequests[i].CreatedAt.Format("2006-01-02 15:04:05"), pendingRequests[i].RequestInfo,
+			req.TGName, req.TGID, req.CreatedAt.Format("2006-01-02 15:04:05"), req.RequestInfo,
 		)
 		approveButton := tgbotapi.NewInlineKeyboardButtonData(
-			fmt.Sprintf("Разрешить доступ (%s)", pendingRequests[i].TGName),
-			fmt.Sprintf("approve_%d_%s", pendingRequests[i].ID, pendingRequests[i].TGName),
+			fmt.Sprintf("Разрешить доступ (%s)", req.TGName),
+			fmt.Sprintf("approve/%d", req.TGID),
 		)
 		declineButton := tgbotapi.NewInlineKeyboardButtonData(
-			fmt.Sprintf("Запретить доступ (%s)", pendingRequests[i].TGName),
-			fmt.Sprintf("decline_%d_%s", pendingRequests[i].ID, pendingRequests[i].TGName),
+			fmt.Sprintf("Запретить доступ (%s)", req.TGName),
+			fmt.Sprintf("decline/%d", req.TGID),
 		)
 
 		keyboard.InlineKeyboard = append(keyboard.InlineKeyboard, []tgbotapi.InlineKeyboardButton{approveButton, declineButton})

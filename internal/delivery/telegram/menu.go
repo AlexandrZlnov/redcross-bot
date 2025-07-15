@@ -7,5 +7,7 @@ import (
 )
 
 func (t *TGHandler) handleMenu(_ context.Context, update tgbotapi.Update) {
+	// todo: вывод меню тут: https://github.com/RedCross-TGchatbot/rrc-bot/issues/31
+	// todo: нужно проверить доступ к меню еще! CheckOrRequestAccess в помощь
 
 }

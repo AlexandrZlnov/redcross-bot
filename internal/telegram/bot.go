@@ -42,9 +42,7 @@ func (b *RRCBot) Start(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			default:
-				if update.Message != nil {
-					b.handler.HandleUpdate(ctx, update)
-				}
+				b.handler.HandleUpdate(ctx, update)
 			}
 		}
 	}()
