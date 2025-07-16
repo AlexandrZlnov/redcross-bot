@@ -87,9 +87,7 @@ func (h *BlockHandler) UpdateSearchVisibility(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	var req struct {
-		IsSearchable bool `json:"isSearchable"`
-	}
+	var req d.SearchUpdate
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return

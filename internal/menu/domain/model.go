@@ -11,9 +11,9 @@ type Block struct {
 	ID           uuid.UUID  `json:"id"`
 	Title        *string    `json:"title"`
 	Content      *string    `json:"content"`
-	ParentID     *uuid.UUID `json:"parentId,omitempty"`
+	ParentID     *uuid.UUID `json:"parent_id,omitempty"`
 	Tags         []string   `json:"tags"`
-	IsSearchable bool       `json:"isSearchable"`
+	IsSearchable bool       `json:"is_searchable"`
 	CreatedAt    time.Time  `json:"createdAt"`
 	UpdatedAt    time.Time  `json:"updatedAt"`
 }
@@ -22,9 +22,9 @@ type Block struct {
 type BlockCreate struct {
 	Title        string     `json:"title" validate:"required"`
 	Content      string     `json:"content,omitempty"`
-	ParentID     *uuid.UUID `json:"parentId,omitempty"`
+	ParentID     *uuid.UUID `json:"parent_id,omitempty"`
 	Tags         []string   `json:"tags,omitempty"`
-	IsSearchable bool       `json:"isSearchable,omitempty"`
+	IsSearchable bool       `json:"is_searchable,omitempty"`
 }
 
 // BlockUpdate MenuBlockUpdate represents the data needed to update a menu block
@@ -32,5 +32,9 @@ type BlockUpdate struct {
 	Title        string   `json:"title,omitempty"`
 	Content      string   `json:"content,omitempty"`
 	Tags         []string `json:"tags,omitempty"`
-	IsSearchable *bool    `json:"isSearchable,omitempty"`
+	IsSearchable *bool    `json:"is_searchable,omitempty"`
+}
+
+type SearchUpdate struct {
+	IsSearchable bool `json:"is_searchable,omitempty"`
 }

@@ -31,6 +31,7 @@ func (h *BlockHandler) authMiddleware(next http.Handler) http.Handler {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
 			respondWithError(w, http.StatusUnauthorized, "Missing or invalid Authorization header")
+
 			return
 		}
 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
@@ -41,9 +42,17 @@ func (h *BlockHandler) authMiddleware(next http.Handler) http.Handler {
 		})
 		if err != nil || !token.Valid {
 			respondWithError(w, http.StatusUnauthorized, "Invalid token")
+
 			return
 		}
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+func chainMiddleware(h http.Handler, middlewares ...func(http.Handler) http.Handler) http.Handler {
+	for _, m := range middlewares {
+		h = m(h)
+	}
+	return h
 }

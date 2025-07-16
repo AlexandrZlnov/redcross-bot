@@ -77,7 +77,7 @@ func main() {
 
 	// admin notifier
 	adminNotifier := scheduler.NewNotifier(&cfg.Telegram, regUseCase, bot)
-	adminNotifier.StartNotifyRequestsAdmin(ctx)
+	go adminNotifier.StartNotifyRequestsAdmin(ctx)
 
 	// Start HTTP server
 	server := &http.Server{
