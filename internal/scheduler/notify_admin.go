@@ -3,6 +3,7 @@ package scheduler
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"rrc-bot/internal/logger"
@@ -11,7 +12,13 @@ import (
 )
 
 const (
-	batch = 3
+	batch                  = 3
+	adminRequestTemplate   = "Новые запросы на доступ:\n\n"
+	requestLineFormat      = "Пользователь: @%s\nID: %d\nДата: %s\n info:%s"
+	approveRequestTemplate = "Разрешить доступ (%s)"
+	approveData            = "approve/%d"
+	declineRequestTemplate = "Запретить доступ (%s)"
+	declineData            = "decline/%d"
 )
 
 func (n *Notifier) StartNotifyRequestsAdmin(ctx context.Context) {
@@ -48,28 +55,28 @@ func (n *Notifier) notifyRequestsAdmin(ctx context.Context) {
 		return
 	}
 
-	var messageText string
-	messageText = "Новые запросы на доступ:\n\n"
+	var builder strings.Builder
+
+	builder.WriteString(adminRequestTemplate)
 	keyboard := tgbotapi.NewInlineKeyboardMarkup()
 
 	for _, req := range pendingRequests {
-		messageText += fmt.Sprintf(
-			"Пользователь: @%s\nID: %d\nДата: %s\n info:%s",
+		builder.WriteString(fmt.Sprintf(requestLineFormat,
 			req.TGName, req.TGID, req.CreatedAt.Format("2006-01-02 15:04:05"), req.RequestInfo,
-		)
+		))
 		approveButton := tgbotapi.NewInlineKeyboardButtonData(
-			fmt.Sprintf("Разрешить доступ (%s)", req.TGName),
-			fmt.Sprintf("approve/%d", req.TGID),
+			fmt.Sprintf(approveRequestTemplate, req.TGName),
+			fmt.Sprintf(approveData, req.TGID),
 		)
 		declineButton := tgbotapi.NewInlineKeyboardButtonData(
-			fmt.Sprintf("Запретить доступ (%s)", req.TGName),
-			fmt.Sprintf("decline/%d", req.TGID),
+			fmt.Sprintf(declineRequestTemplate, req.TGName),
+			fmt.Sprintf(declineData, req.TGID),
 		)
 
 		keyboard.InlineKeyboard = append(keyboard.InlineKeyboard, []tgbotapi.InlineKeyboardButton{approveButton, declineButton})
 	}
 
-	msg := tgbotapi.NewMessage(n.cfg.AdminChatID, messageText)
+	msg := tgbotapi.NewMessage(n.cfg.AdminChatID, builder.String())
 	msg.ReplyMarkup = keyboard
 
 	_, err = n.bot.Send(msg)
