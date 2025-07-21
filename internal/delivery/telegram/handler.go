@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync"
 
+	"rrc-bot/internal/audit/domain"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
 
@@ -11,19 +12,21 @@ import (
 )
 
 type TGHandler struct {
-	userUseCase *usecase.Service
-	bot         *tgbotapi.BotAPI
+	userUseCase   *usecase.Service
+	searchUseCase domain.SearchUseCase
+	bot           *tgbotapi.BotAPI
 
 	userState map[int64]UserState
 	mu        sync.Mutex
 }
 
-func NewTelegramHandler(userUseCase *usecase.Service, bot *tgbotapi.BotAPI) *TGHandler {
+func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase domain.SearchUseCase, bot *tgbotapi.BotAPI) *TGHandler {
 	return &TGHandler{
-		userUseCase: userUseCase,
-		bot:         bot,
-		userState:   make(map[int64]UserState),
-		mu:          sync.Mutex{},
+		userUseCase:   userUseCase,
+		searchUseCase: searchUseCase,
+		bot:           bot,
+		userState:     make(map[int64]UserState),
+		mu:            sync.Mutex{},
 	}
 }
 
@@ -38,6 +41,11 @@ const (
 func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	fromId := extractId(update)
 
+	if fromId == nil {
+		logger.Warn("Could not extract user ID from update. Update might be malformed or from an unexpected source.")
+		return
+	}
+
 	logger.Debug("Received update from Telegram ID %d", fromId)
 
 	// check callback
@@ -47,6 +55,11 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		t.handleCallback(ctx, update)
 
 		return
+	}
+
+	if update.Message == nil {
+		logger.Warn("Received update without a message or callback query for user ID", *fromId)
+		return // Игнорируем обновления без сообщений
 	}
 
 	switch update.Message.Command() {
@@ -88,8 +101,16 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 
 func extractId(update tgbotapi.Update) *int64 {
 	if update.CallbackQuery != nil {
-		return &update.CallbackQuery.From.ID
+		// ID пользователя не может быть 0
+		if update.CallbackQuery.From.ID != 0 {
+			return &update.CallbackQuery.From.ID
+		}
 	}
 
-	return &update.Message.From.ID
+	// Проверяем, что Message не nil и что ID пользователя в Message не 0
+	if update.Message != nil && update.Message.From.ID != 0 {
+		return &update.Message.From.ID
+	}
+
+	return nil
 }

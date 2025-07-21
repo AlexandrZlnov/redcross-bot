@@ -16,8 +16,8 @@ const (
 	RegistrationMessage     = "Чтобы получить доступ используйте команду /registration"
 	RegistrationMessageInfo = "Укажите доп информацию о себе и зачем вам доступ"
 	RequestedMessage        = "Запрос на доступ отправлен. Ожидайте ответа администратора."
-	SearchMessage           = "Что будет искать?"
-	SearchResultMessage     = "Вот что удалось найти:"
+	SearchMessage           = "Что будем искать?"
+	SearchResultMessage     = "Вот что удалось найти: "
 
 	AccessErrMessage  = "Произошла ошибка при проверке доступа. Пожалуйста, попробуйте позже."
 	BlockedErrMessage = "Ваш доступ заблокирован. Пожалуйста, свяжитесь с администратором."

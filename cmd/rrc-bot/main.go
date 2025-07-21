@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	auditrepository "rrc-bot/internal/audit/repository"
+	auditusecase "rrc-bot/internal/audit/usecase"
 	"rrc-bot/internal/config"
 	dh "rrc-bot/internal/delivery/http"
 	tghandler "rrc-bot/internal/delivery/telegram"
@@ -54,7 +56,9 @@ func main() {
 
 	employeeRepo := userrepo.NewEmployeeRepositoryPostgres(db)
 	regUseCase := userusecase.NewService(employeeRepo)
-	tgHandler := tghandler.NewTelegramHandler(regUseCase, bot)
+	searchRepo := auditrepository.NewPostgresSearchRepository(db)
+	searchServ := auditusecase.NewSearchService(searchRepo)
+	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, bot)
 
 	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
 	tgBot.Start(ctx)
