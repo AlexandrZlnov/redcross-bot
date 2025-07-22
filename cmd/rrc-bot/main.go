@@ -56,9 +56,15 @@ func main() {
 
 	employeeRepo := userrepo.NewEmployeeRepositoryPostgres(db)
 	regUseCase := userusecase.NewService(employeeRepo)
+
+	menuRepo := menurepo.NewPostgresMenuBlockRepository(db)
+	menuUsecase := menucase.NewMenuBlockUseCase(menuRepo)
+
 	searchRepo := auditrepository.NewPostgresSearchRepository(db)
 	searchServ := auditusecase.NewSearchService(searchRepo)
-	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, bot)
+  
+	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot)
+
 
 	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
 	tgBot.Start(ctx)

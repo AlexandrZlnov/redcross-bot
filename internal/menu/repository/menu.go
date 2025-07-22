@@ -47,6 +47,24 @@ const (
     GROUP BY ms.id, ms.parent_id, ms.title, ms.description, ms.content, ms.is_searchable, ms.created_at, ms.updated_at
     ORDER BY ms.created_at DESC
 `
+	getTopLevelMenuBlocksQuery = `
+    SELECT 
+        ms.id, 
+        ms.parent_id, 
+        ms.title, 
+        ms.description,
+        ms.content, 
+        ms.is_searchable, 
+        ms.created_at, 
+        ms.updated_at,
+        ARRAY_AGG(t.name) FILTER (WHERE t.name IS NOT NULL) as tags
+    FROM menu_sections ms
+    LEFT JOIN menu_section_tags mst ON ms.id = mst.section_id
+    LEFT JOIN tags t ON mst.tag_id = t.id
+    WHERE ms.parent_id IS NULL
+    GROUP BY ms.id, ms.parent_id, ms.title, ms.description, ms.content, ms.is_searchable, ms.created_at, ms.updated_at
+    ORDER BY ms.created_at DESC
+`
 
 	createMenuBlockQuery = `INSERT INTO menu_sections (parent_id, title, description, content, link, is_searchable) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`
 
@@ -140,6 +158,27 @@ func (r *PostgresMenuBlockRepository) UpdateSearchVisibility(ctx context.Context
 func (r *PostgresMenuBlockRepository) Get(ctx context.Context, ID uuid.UUID) ([]*models.MenuBlock, error) {
 	rows, err := r.db.QueryContext(ctx, getAllMenuBlocksQueryByParentID, ID)
 
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var blocks []*models.MenuBlock
+	for rows.Next() {
+		var b models.MenuBlock
+
+		if err := rows.Scan(&b.ID, &b.ParentID, &b.Title, &b.Description, &b.Content, &b.IsSearchable, &b.CreatedAt, &b.UpdatedAt, &b.Tags); err != nil {
+			return nil, errors.New("failed to scan row")
+		}
+
+		blocks = append(blocks, &b)
+	}
+
+	return blocks, nil
+}
+
+func (r *PostgresMenuBlockRepository) GetTopLevel(ctx context.Context) ([]*models.MenuBlock, error) {
+	rows, err := r.db.Query(getTopLevelMenuBlocksQuery)
 	if err != nil {
 		return nil, err
 	}

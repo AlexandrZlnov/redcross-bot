@@ -70,3 +70,13 @@ func (uc *menuBlockUseCase) Get(ctx context.Context, ID uuid.UUID) ([]*domain.Bl
 
 	return uc.mapper.ToHTTPMenuBlockList(blocks), nil
 }
+func (uc *menuBlockUseCase) GetTopLevel(ctx context.Context) ([]*domain.Block, error) {
+	blocks, err := uc.repo.GetAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	menuBlocks := uc.mapper.ToHTTPMenuBlockList(blocks)
+
+	return menuBlocks, nil
+}

@@ -22,6 +22,7 @@ type BlockRepository interface {
 // (только то, что нужно для delivery)
 type BlockUseCase interface {
 	GetAll(ctx context.Context) ([]*Block, error)
+	GetTopLevel(ctx context.Context) ([]*Block, error)
 	Get(ctx context.Context, ID uuid.UUID) ([]*Block, error)
 	Create(ctx context.Context, block *BlockCreate) (*Block, error)
 	Update(ctx context.Context, ID uuid.UUID, block *BlockUpdate) (*Block, error)

@@ -2,31 +2,38 @@ package telegram
 
 import (
 	"context"
+	"rrc-bot/internal/menu/domain"
 	"sync"
 
-	"rrc-bot/internal/audit/domain"
-	"rrc-bot/internal/logger"
-	"rrc-bot/internal/user/usecase"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+
+	"rrc-bot/internal/audit/domain"
+
+	"rrc-bot/internal/logger"
+	"rrc-bot/internal/user/usecase"
 )
 
 type TGHandler struct {
+
 	userUseCase   *usecase.Service
 	searchUseCase domain.SearchUseCase
+  menuUseCase domain.BlockUseCase
 	bot           *tgbotapi.BotAPI
 
 	userState map[int64]UserState
 	mu        sync.Mutex
 }
 
-func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase domain.SearchUseCase, bot *tgbotapi.BotAPI) *TGHandler {
+func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase domain.SearchUseCase, menuUseCase domain.BlockUseCase, bot *tgbotapi.BotAPI) *TGHandler {
 	return &TGHandler{
 		userUseCase:   userUseCase,
 		searchUseCase: searchUseCase,
+    menuUseCase: menuUseCase,
 		bot:           bot,
 		userState:     make(map[int64]UserState),
 		mu:            sync.Mutex{},
+
 	}
 }
 
