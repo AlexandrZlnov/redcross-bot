@@ -103,8 +103,30 @@ func (h *BlockHandler) UpdateSearchVisibility(w http.ResponseWriter, r *http.Req
 }
 
 func (h *BlockHandler) DeleteMenuBlock(w http.ResponseWriter, r *http.Request) {
-	_ = r.Context()
+	if r.Method != http.MethodDelete {
+		respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+		return
+	}
 
+	idStr := r.URL.Query().Get("id")
+	if idStr == "" {
+		respondWithError(w, http.StatusBadRequest, "Missing block ID")
+		return
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid UUID format")
+		return
+	}
+
+	err = h.uc.DeleteMenuBlock(r.Context(), id)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Failed to delete block")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *BlockHandler) GetMenuBlocks(w http.ResponseWriter, r *http.Request) {

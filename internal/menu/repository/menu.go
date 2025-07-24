@@ -75,6 +75,8 @@ const (
 	updateSearchVisibilityQuery = `UPDATE menu_sections SET is_searchable=$2 WHERE id=$1`
 
 	queryMenuBlockСontentByID = `SELECT content FROM menu_sections WHERE id = $1`
+
+	deleteMenuBlockQuery = `DELETE FROM menu_sections WHERE id = $1`
 )
 
 // GetAll retrieves all menu blocks
@@ -224,4 +226,10 @@ func (r *PostgresMenuBlockRepository) GetBlockContent(ctx context.Context, block
 	}
 
 	return content, nil
+}
+
+func (r *PostgresMenuBlockRepository) DeleteMenuBlock(ctx context.Context, id uuid.UUID) error {
+	_, err := r.db.ExecContext(ctx, deleteMenuBlockQuery, id)
+
+	return err
 }
