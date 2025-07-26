@@ -96,7 +96,7 @@ func formatSearchResults(results []*domain.MenuItem) string {
 			}
 			if item.Link != "" {
 				cleanedLink := item.Link
-				searchResultsMessage += fmt.Sprintf("\n  [Ссылка](%s)", cleanedLink)
+				searchResultsMessage += fmt.Sprintf("\n  Ссылка: %s", cleanedLink)
 			}
 			if len(item.Tags) > 0 {
 				searchResultsMessage += fmt.Sprintf("\n  Теги: %s", strings.Join(item.Tags, ", "))

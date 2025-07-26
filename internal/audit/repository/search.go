@@ -21,8 +21,11 @@ const (
             menu_section_tags mst
         JOIN
             tags t ON mst.tag_id = t.id
+		JOIN
+            menu_sections ms ON mst.section_id = ms.id
         WHERE
-            t.name ILIKE $1
+            t.name ILIKE $1 AND
+			ms.is_searchable = true
 )
     SELECT
         ms.id,
