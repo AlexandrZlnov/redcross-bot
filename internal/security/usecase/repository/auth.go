@@ -48,7 +48,21 @@ func (r *AuthRepository) GetUser(ctx context.Context, username string) (security
 }
 
 func (r *AuthRepository) SaveUserRefreshToken(ctx context.Context, user security.User) error {
-	_, err := r.db.ExecContext(
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		logger.Error("Failed to begin transaction", err)
+		return err
+	}
+
+	defer func() {
+		if err != nil {
+			if rbErr := tx.Rollback(); rbErr != nil {
+				logger.Error("Transaction rollback failed", rbErr)
+			}
+		}
+	}()
+
+	_, err = tx.ExecContext(
 		ctx,
 		setTokenQuery,
 		user.Username,
@@ -60,8 +74,14 @@ func (r *AuthRepository) SaveUserRefreshToken(ctx context.Context, user security
 		logger.Error("Failed to save user to DB", err, "username", user.Username)
 	}
 
-	return err
+	if err = tx.Commit(); err != nil {
+		logger.Error("Transaction commit failed", err)
+		return err
+	}
+
+	return nil
 }
+
 func (r *AuthRepository) InvalidateUserTokens(ctx context.Context, username string) error {
 	_, err := r.db.ExecContext(ctx, invalidateQuery, username)
 	if err != nil {

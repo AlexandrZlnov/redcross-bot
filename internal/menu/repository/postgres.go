@@ -29,3 +29,25 @@ func InitPg(ctx context.Context, cfg *config.Config) (*sql.DB, error) {
 
 	return db, nil
 }
+
+func (r *PostgresMenuBlockRepository) executeInTransaction(ctx context.Context, fn func(tx *sql.Tx) error) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+
+	defer func() {
+		if p := recover(); p != nil {
+			tx.Rollback()
+			panic(p)
+		}
+	}()
+
+	if err := fn(tx); err != nil {
+		if rbErr := tx.Rollback(); rbErr != nil {
+			return fmt.Errorf("failed to rollback transaction: transaction err: %w, rollback err: %w", err, rbErr)
+		}
+		return err
+	}
+	return tx.Commit()
+}

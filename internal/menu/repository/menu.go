@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/models"
@@ -139,9 +140,14 @@ func (r *PostgresMenuBlockRepository) Create(ctx context.Context, block *models.
 
 // Update modifies an existing menu block
 func (r *PostgresMenuBlockRepository) Update(ctx context.Context, block *models.MenuBlock) (*models.MenuBlock, error) {
-	_, err := r.db.Exec(updateMenuBlockQuery,
-		block.ParentID, block.Title, block.Description, block.Content, block.Link, block.IsSearchable)
+	err := r.executeInTransaction(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, updateMenuBlockQuery,
+			block.ID, block.ParentID, block.Title, block.Description, block.Content, block.Link, block.IsSearchable)
+		return err
+	})
+
 	if err != nil {
+		logger.Error("Update transaction failed", err)
 		return nil, err
 	}
 
@@ -150,9 +156,15 @@ func (r *PostgresMenuBlockRepository) Update(ctx context.Context, block *models.
 
 // UpdateSearchVisibility updates the search visibility of a menu block
 func (r *PostgresMenuBlockRepository) UpdateSearchVisibility(ctx context.Context, id uuid.UUID, isSearchable bool) error {
-	_, err := r.db.Exec(updateSearchVisibilityQuery, id, isSearchable)
-
-	return err
+	err := r.executeInTransaction(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, updateSearchVisibilityQuery, id, isSearchable)
+		return err
+	})
+	if err != nil {
+		logger.Error("UpdateSearchVisibility transaction failed", err)
+		return err
+	}
+	return nil
 }
 
 func (r *PostgresMenuBlockRepository) Get(ctx context.Context, ID uuid.UUID) ([]*models.MenuBlock, error) {

@@ -199,7 +199,26 @@ func (r *EmployeeRepositoryPostgres) Create(ctx context.Context, employee *Emplo
 func (r *EmployeeRepositoryPostgres) UpdateStatus(ctx context.Context, TGID int64, status UserStatus) error {
 	logger.Debug("Updating employee request status for TGID %d to status %s", TGID, status)
 
-	_, err := r.db.Exec(updateStatusQuery, status, TGID)
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		logger.Error("Failed to begin transaction", err)
+		return err
+	}
 
-	return err
+	defer func() {
+		if err != nil {
+			if rbErr := tx.Rollback(); rbErr != nil {
+				logger.Error("Transaction rollback failed", rbErr)
+			}
+		}
+	}()
+
+	_, err = tx.Exec(updateStatusQuery, status, TGID)
+
+	if err = tx.Commit(); err != nil {
+		logger.Error("Transaction commit failed", err)
+		return err
+	}
+
+	return nil
 }
