@@ -101,6 +101,13 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 
 		return
 	}
+
+	switch update.Message.Text {
+	case "Поиск":
+		t.handleSearch(ctx, update)
+
+		return
+	}
 }
 
 func extractId(update tgbotapi.Update) *int64 {

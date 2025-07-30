@@ -94,13 +94,13 @@ func (s *AuthService) generateNewTokensPair(ctx context.Context, username string
 	}, nil
 }
 
-func (s *AuthService) generateToken(username string, experation time.Duration) (string, error) {
+func (s *AuthService) generateToken(username string, duration time.Duration) (string, error) {
 	tNow := time.Now()
 
 	claims := &security.Claims{
 		Username: username,
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(tNow.Add(experation)),
+			ExpiresAt: jwt.NewNumericDate(tNow.Add(duration)),
 			IssuedAt:  jwt.NewNumericDate(tNow),
 			Subject:   username,
 		},

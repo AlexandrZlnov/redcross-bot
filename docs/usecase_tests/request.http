@@ -1,5 +1,6 @@
 ### Получить все блоки меню
 GET http://localhost:8080/admin/blocks
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InRlc3QiLCJzdWIiOiJ0ZXN0IiwiZXhwIjoxNzUzOTAwODY4LCJpYXQiOjE3NTM5MDA4Njh9.oa_ezpTKSgO6wOq6RNl19UCQQrgqlmvlr5EE02QoRo4
 Content-Type: application/json
 
 ### Создать блок меню - минимальный

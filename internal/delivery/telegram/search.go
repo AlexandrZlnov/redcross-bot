@@ -2,12 +2,12 @@ package telegram
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
 	"rrc-bot/internal/audit/domain"
 	"rrc-bot/internal/logger"
+	"rrc-bot/internal/user/repository"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -39,6 +39,22 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 
 	tgID := update.Message.From.ID
 	userQuery := update.Message.Text
+	tgName := update.Message.From.UserName
+
+	status, err := t.userUseCase.CheckOrRequestAccess(ctx, tgID, tgName)
+	if err != nil {
+		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при проверке доступа. Попробуйте позже.")
+		t.bot.Send(msg)
+
+		return
+	}
+	if status != repository.Granted {
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Нет доступа к меню. Зарегистрируйтесь или дождитесь одобрения.")
+		t.bot.Send(msg)
+
+		return
+	}
 
 	//Проверка длины поискового запроса
 	if len(userQuery) > 30 {
@@ -49,8 +65,10 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 			logger.Error("Telegram bot error, Error sending search error message from telegram ID", sendErr, "tgID", tgID)
 		}
 		t.cleanState(tgID)
+
 		return
 	}
+
 	t.cleanState(tgID)
 
 	searchResults, err := t.searchUseCase.Search(ctx, userQuery)
@@ -61,13 +79,14 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 		if sendErr != nil {
 			logger.Error("Telegram bot error: %v, Error sending search error message from telegram ID", sendErr, "tgID", tgID)
 		}
+
 		return
 	}
 
 	searchResultsMessage := formatSearchResults(searchResults)
 
 	msg := tgbotapi.NewMessage(update.Message.Chat.ID, SearchResultMessage)
-	msg.Text += (searchResultsMessage)
+	msg.Text += searchResultsMessage
 
 	_, err = t.bot.Send(msg)
 	if err != nil {
@@ -80,28 +99,37 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 }
 
 func formatSearchResults(results []*domain.MenuItem) string {
-	var searchResultsMessage string
+	var sb strings.Builder
+
 	if len(results) == 0 {
-		searchResultsMessage = "По вашему запросу ничего не найдено."
-	} else {
-		for _, item := range results {
-			if item == nil {
-				logger.Warn("Found menu item equal to nil")
-				continue
-			}
-			searchResultsMessage += fmt.Sprintf("\n\n* %s", item.Title)
-			if item.Description != "" {
-				cleanedDescription := item.Description
-				searchResultsMessage += fmt.Sprintf("\n  %s", cleanedDescription)
-			}
-			if item.Link != "" {
-				cleanedLink := item.Link
-				searchResultsMessage += fmt.Sprintf("\n  Ссылка: %s", cleanedLink)
-			}
-			if len(item.Tags) > 0 {
-				searchResultsMessage += fmt.Sprintf("\n  Теги: %s", strings.Join(item.Tags, ", "))
-			}
+		sb.WriteString("По вашему запросу ничего не найдено.")
+		return sb.String()
+	}
+
+	for _, item := range results {
+		if item == nil {
+			logger.Warn("Found menu item equal to nil")
+			continue
+		}
+
+		sb.WriteString("\n\n* ")
+		sb.WriteString(item.Title)
+
+		if item.Description != "" {
+			sb.WriteString("\n  ")
+			sb.WriteString(item.Description)
+		}
+
+		if item.Link != "" {
+			sb.WriteString("\n  Ссылка: ")
+			sb.WriteString(item.Link)
+		}
+
+		if len(item.Tags) > 0 {
+			sb.WriteString("\n  Теги: ")
+			sb.WriteString(strings.Join(item.Tags, ", "))
 		}
 	}
-	return searchResultsMessage
+
+	return sb.String()
 }

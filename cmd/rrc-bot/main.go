@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"rrc-bot/internal/scheduler"
 	"syscall"
 	"time"
 
@@ -19,6 +18,7 @@ import (
 	tghandler "rrc-bot/internal/delivery/telegram"
 	menurepo "rrc-bot/internal/menu/repository"
 	menucase "rrc-bot/internal/menu/usecase"
+	"rrc-bot/internal/scheduler"
 	"rrc-bot/internal/security/usecase"
 	"rrc-bot/internal/security/usecase/repository"
 	"rrc-bot/internal/telegram"
@@ -62,9 +62,8 @@ func main() {
 
 	searchRepo := auditrepository.NewPostgresSearchRepository(db)
 	searchServ := auditusecase.NewSearchService(searchRepo)
-  
-	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot)
 
+	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot)
 
 	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
 	tgBot.Start(ctx)

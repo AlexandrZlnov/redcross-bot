@@ -2,10 +2,12 @@ package telegram
 
 import (
 	"context"
-	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"time"
+
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/repository"
-	"time"
+
+	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
 func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
@@ -17,11 +19,13 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при проверке доступа. Попробуйте позже.")
 		t.bot.Send(msg)
+
 		return
 	}
 	if status != repository.Granted {
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Нет доступа к меню. Зарегистрируйтесь или дождитесь одобрения.")
 		t.bot.Send(msg)
+
 		return
 	}
 
@@ -30,6 +34,7 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 		logger.Error("Telegram bot error", err, "Error getting menu blocks")
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при получении меню. Попробуйте позже.")
 		t.bot.Send(msg)
+
 		return
 	}
 
@@ -41,6 +46,7 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 	if len(topBlocks) == 0 {
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Меню пока пусто.")
 		t.bot.Send(msg)
+
 		return
 	}
 
