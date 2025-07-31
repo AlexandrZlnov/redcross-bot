@@ -103,6 +103,7 @@ func (h *BlockHandler) UpdateSearchVisibility(w http.ResponseWriter, r *http.Req
 }
 
 func (h *BlockHandler) DeleteMenuBlock(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	if r.Method != http.MethodDelete {
 		respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
 		return
@@ -120,7 +121,7 @@ func (h *BlockHandler) DeleteMenuBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.uc.DeleteMenuBlock(r.Context(), id)
+	err = h.uc.DeleteMenuBlock(ctx, id)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Failed to delete block")
 		return
