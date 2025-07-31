@@ -41,11 +41,33 @@ func (h *AuthHandler) Authenticate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-
+	ctx := r.Context()
+	var req security.TokenPair
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+	err := h.authUseCase.Logout(ctx, req.AccessToken, req.RefreshToken)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Logged out successfully"})
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
-
+	ctx := r.Context()
+	var req security.TokenPair
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+	tokens, err := h.authUseCase.RefreshToken(ctx, req.AccessToken, req.RefreshToken)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, tokens)
 }
 
 func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
