@@ -46,6 +46,36 @@ const (
     ORDER BY
         ms.created_at DESC;
 `
+	logSearchQuery = `
+		INSERT INTO audit_logs (user_id, action, query_text, result_count)
+		VALUES ($1, $2, $3, $4)
+	`
+
+	getTopQueriesQuery = `
+		SELECT 
+			query_text,
+			COUNT(*) as count,
+			AVG(result_count) as avg_results,
+			MAX(created_at) as last_used
+		FROM audit_logs 
+		WHERE action = 'search' AND query_text IS NOT NULL
+		GROUP BY query_text 
+		ORDER BY count DESC, avg_results DESC
+		LIMIT 10
+	`
+
+	getWorstQueriesQuery = `
+		SELECT 
+			query_text,
+			COUNT(*) as count,
+			AVG(result_count) as avg_results,
+			MAX(created_at) as last_used
+		FROM audit_logs 
+		WHERE action = 'search' AND query_text IS NOT NULL
+		GROUP BY query_text 
+		ORDER BY avg_results ASC, count DESC
+		LIMIT 10
+	`
 )
 
 type PostgresSearchRepository struct {
@@ -107,12 +137,82 @@ func (r *PostgresSearchRepository) Search(ctx context.Context, tag string) ([]*d
 	return menuItems, nil
 }
 
-// Заглушка для тестирования
-func (s *PostgresSearchRepository) GetTopQueries(ctx context.Context) (any, error) {
-	return nil, nil
+func (r *PostgresSearchRepository) LogSearch(ctx context.Context, userID *string, queryText string, resultCount int) error {
+	_, err := r.db.ExecContext(ctx, logSearchQuery, userID, "search", queryText, resultCount)
+	if err != nil {
+		logger.Error("Error logging search query", err, "Query", queryText, "UserID", userID)
+		return fmt.Errorf("failed to log search query: %w", err)
+	}
+	return nil
 }
 
-// Заглушка для тестирования
-func (s *PostgresSearchRepository) GetWorstQueries(ctx context.Context) (any, error) {
-	return nil, nil
+func (r *PostgresSearchRepository) GetTopQueries(ctx context.Context) ([]*domain.QueryStats, error) {
+	rows, err := r.db.QueryContext(ctx, getTopQueriesQuery)
+	if err != nil {
+		logger.Error("Error executing get top queries", err)
+		return nil, fmt.Errorf("failed to get top queries: %w", err)
+	}
+	defer rows.Close()
+
+	var stats []*domain.QueryStats
+	for rows.Next() {
+		var queryText string
+		var count int
+		var avgResults sql.NullFloat64
+		var lastUsed sql.NullString
+
+		if err := rows.Scan(&queryText, &count, &avgResults, &lastUsed); err != nil {
+			logger.Error("Error scanning top queries result row", err)
+			continue
+		}
+
+		stats = append(stats, &domain.QueryStats{
+			QueryText:  queryText,
+			Count:      count,
+			AvgResults: avgResults.Float64,
+			LastUsed:   lastUsed.String,
+		})
+	}
+
+	if err = rows.Err(); err != nil {
+		logger.Error("Error during rows iteration for top queries: %v", err)
+		return nil, fmt.Errorf("error iterating top queries results: %w", err)
+	}
+
+	return stats, nil
+}
+
+func (r *PostgresSearchRepository) GetWorstQueries(ctx context.Context) ([]*domain.QueryStats, error) {
+	rows, err := r.db.QueryContext(ctx, getWorstQueriesQuery)
+	if err != nil {
+		logger.Error("Error executing get worst queries", err)
+		return nil, fmt.Errorf("failed to get worst queries: %w", err)
+	}
+	defer rows.Close()
+
+	var stats []*domain.QueryStats
+	for rows.Next() {
+		var queryText string
+		var count int
+		var avgResults sql.NullFloat64
+		var lastUsed sql.NullString
+
+		if err := rows.Scan(&queryText, &count, &avgResults, &lastUsed); err != nil {
+			logger.Error("Error scanning worst queries result row", err)
+			continue
+		}
+
+		stats = append(stats, &domain.QueryStats{
+			QueryText:  queryText,
+			Count:      count,
+			AvgResults: avgResults.Float64,
+			LastUsed:   lastUsed.String,
+		})
+	}
+
+	if err = rows.Err(); err != nil {
+		logger.Error("Error during rows iteration for worst queries: %v", err)
+		return nil, fmt.Errorf("error iterating worst queries results: %w", err)
+	}
+	return stats, nil
 }
