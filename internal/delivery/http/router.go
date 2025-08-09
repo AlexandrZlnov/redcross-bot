@@ -2,10 +2,16 @@ package http
 
 import (
 	"net/http"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 // SetupRouter configures routes for menu block operations
 func SetupRouter(mux *http.ServeMux, handler *BlockHandler) *http.ServeMux {
+
+	// Endpoint для Prometheus метрик
+	mux.Handle("/metrics", promhttp.Handler())
+
 	adminRoutes := map[string]http.HandlerFunc{
 		"/admin/blocks": func(w http.ResponseWriter, r *http.Request) {
 			switch r.Method {
