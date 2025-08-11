@@ -1,6 +1,6 @@
 FROM golang:1.24 AS builder
 
-WORKDIR /biild
+WORKDIR /build
 
 COPY go.mod go.sum ./
 
@@ -20,12 +20,12 @@ RUN apt-get update && \
     postgresql-client-15 && \
     rm -rf /var/lib/apt/lists/*
 
-WORKDIR /rrc
+WORKDIR /rrc-bot-app
 
-COPY --from=builder /bin/rrc-bot /usr/local/bin/rrc-bot
+COPY --from=builder /bin/rrc-bot /usr/local/bin/start-bot
 
 COPY --from=builder /go/bin/goose /usr/local/bin/goose
 
-COPY --from=builder /biild/migrations /rrc/migrations
+COPY --from=builder /build/app/ /rrc-bot-app/app/
 
-COPY --from=builder /biild/app/config.local.yaml /rrc/app/config.local.yaml
+EXPOSE 8080
