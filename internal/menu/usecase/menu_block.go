@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 
 	"rrc-bot/internal/adapter/mapper"
 	"rrc-bot/internal/menu/domain"
@@ -71,7 +72,7 @@ func (uc *menuBlockUseCase) Get(ctx context.Context, ID uuid.UUID) ([]*domain.Bl
 	return uc.mapper.ToHTTPMenuBlockList(blocks), nil
 }
 func (uc *menuBlockUseCase) GetTopLevel(ctx context.Context) ([]*domain.Block, error) {
-	blocks, err := uc.repo.GetAll(ctx)
+	blocks, err := uc.repo.GetTopLevel(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -79,4 +80,12 @@ func (uc *menuBlockUseCase) GetTopLevel(ctx context.Context) ([]*domain.Block, e
 	menuBlocks := uc.mapper.ToHTTPMenuBlockList(blocks)
 
 	return menuBlocks, nil
+}
+
+func (uc *menuBlockUseCase) GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error) {
+	content, err := uc.repo.GetBlockContent(ctx, blockID)
+	if err != nil {
+		return "", fmt.Errorf("blockUseCase.GetBlockContent: %w", err)
+	}
+	return content, nil
 }

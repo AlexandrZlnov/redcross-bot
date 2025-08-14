@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"log"
 	"rrc-bot/internal/menu/domain"
 	"sync"
 
@@ -55,6 +56,7 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	// check callback
 	if update.CallbackQuery != nil {
 		logger.Debug("CallbackQuery received from Telegram ID")
+		log.Println("Получен CallbackQuery от Telegram ID", update.CallbackQuery.From.ID, fromId)
 
 		t.handleCallback(ctx, update)
 
@@ -105,9 +107,21 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	switch update.Message.Text {
 	case "Поиск":
 		t.handleSearch(ctx, update)
-
 		return
+	case "◀ Назад":
+		t.handleMenuBack(ctx, update)
+		return
+	default:
+		// отработка нажатий reply-кнопок с названиями разделов меню
+		log.Println("Перешли в default по update.Message.Text = ", update.Message.Text)
+		if t.isMenuSection(update.Message.Text) {
+
+			t.handleMenuSection(ctx, update)
+			return
+		}
 	}
+	log.Println("Прошли все проверки -------------------------------")
+
 }
 
 func extractId(update tgbotapi.Update) *int64 {

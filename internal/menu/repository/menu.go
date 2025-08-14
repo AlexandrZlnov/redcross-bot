@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/models"
 
@@ -64,7 +65,7 @@ const (
     LEFT JOIN tags t ON mst.tag_id = t.id
     WHERE ms.parent_id IS NULL
     GROUP BY ms.id, ms.parent_id, ms.title, ms.description, ms.content, ms.is_searchable, ms.created_at, ms.updated_at
-    ORDER BY ms.created_at DESC
+    ORDER BY ms.created_at ASC
 `
 
 	createMenuBlockQuery = `INSERT INTO menu_sections (parent_id, title, description, content, link, is_searchable) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`
@@ -72,6 +73,8 @@ const (
 	updateMenuBlockQuery = `UPDATE menu_sections SET parent_id=$2, title=$3, description=$4, content=$5, link=$6, is_searchable=$7 WHERE id=$1`
 
 	updateSearchVisibilityQuery = `UPDATE menu_sections SET is_searchable=$2 WHERE id=$1`
+
+	queryMenuBlockСontentByID = `SELECT content FROM menu_sections WHERE id = $1`
 )
 
 // GetAll retrieves all menu blocks
@@ -208,4 +211,17 @@ func (r *PostgresMenuBlockRepository) GetTopLevel(ctx context.Context) ([]*model
 	}
 
 	return blocks, nil
+}
+
+func (r *PostgresMenuBlockRepository) GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error) {
+	var content string
+	err := r.db.QueryRowContext(ctx, queryMenuBlockСontentByID, blockID).Scan(&content)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", errors.New("block not found")
+		}
+		return "", fmt.Errorf("failed to get block content: %w", err)
+	}
+
+	return content, nil
 }
