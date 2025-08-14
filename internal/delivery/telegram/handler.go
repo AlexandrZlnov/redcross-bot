@@ -9,28 +9,37 @@ import (
 
 	auditDomain "rrc-bot/internal/audit/domain"
 
+	"rrc-bot/internal/feedback/handler"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
 )
 
 type TGHandler struct {
-	userUseCase   *usecase.Service
-	searchUseCase auditDomain.SearchUseCase
-	menuUseCase   domain.BlockUseCase
-	bot           *tgbotapi.BotAPI
+	userUseCase     *usecase.Service
+	searchUseCase   auditDomain.SearchUseCase
+	menuUseCase     domain.BlockUseCase
+	bot             *tgbotapi.BotAPI
+	feedbackHandler *handler.FeedbackHandler
 
 	userState map[int64]UserState
 	mu        sync.Mutex
 }
 
-func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase auditDomain.SearchUseCase, menuUseCase domain.BlockUseCase, bot *tgbotapi.BotAPI) *TGHandler {
+func NewTelegramHandler(
+	userUseCase *usecase.Service,
+	searchUseCase auditDomain.SearchUseCase,
+	menuUseCase domain.BlockUseCase,
+	bot *tgbotapi.BotAPI,
+	feedbackHandler *handler.FeedbackHandler, // добавляем параметр
+) *TGHandler {
 	return &TGHandler{
-		userUseCase:   userUseCase,
-		searchUseCase: searchUseCase,
-		menuUseCase:   menuUseCase,
-		bot:           bot,
-		userState:     make(map[int64]UserState),
-		mu:            sync.Mutex{},
+		userUseCase:     userUseCase,
+		searchUseCase:   searchUseCase,
+		menuUseCase:     menuUseCase,
+		bot:             bot,
+		userState:       make(map[int64]UserState),
+		mu:              sync.Mutex{},
+		feedbackHandler: feedbackHandler, // сохраняем обработчик
 	}
 }
 
@@ -80,7 +89,7 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 
 		return
 	case feedback:
-		// todo: добавить тут сбор фидбека
+		t.feedbackHandler.ShowFeedbackMenu(update.Message.Chat.ID)
 		return
 	case menu:
 		t.handleMenu(ctx, update)
