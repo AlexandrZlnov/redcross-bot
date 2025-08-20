@@ -24,26 +24,26 @@ const (
 )
 
 func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
-	logger.Debug("Received /start command from Telegram ID %d", update.Message.From.ID)
+	logger.Debug("Received /start command from Telegram ID", "ID", update.Message.From.ID)
 
 	tgName := update.Message.From.UserName
 	tgID := update.Message.From.ID
 
 	status, err := t.userUseCase.CheckOrRequestAccess(ctx, tgID, tgName)
 	if errors.Is(err, repository.EmpErrNotFound) { // if we don't have a user, we move to registration
-		logger.Info("User %s is not allowed to access this telegram user. send to registration part", tgName)
+		logger.Info("User is not allowed to access this telegram user. send to registration part", "UserName", tgName)
 		t.handleRegistrationStart(ctx, update)
 
 		return
 	}
 
 	if err != nil {
-		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
+		logger.Error("Error checking or requesting access for telegram ID", err, "ID", tgID)
 
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, AccessErrMessage)
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending access requested message from telegram ID", tgID)
+			logger.Error("Error sending access requested message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -55,7 +55,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending access requested message from telegram ID", tgID)
+			logger.Error("Error sending access requested message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -66,7 +66,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending welcome message from telegram ID", tgID)
+			logger.Error("Error sending welcome message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -74,7 +74,7 @@ func (t *TGHandler) handleStart(ctx context.Context, update tgbotapi.Update) {
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, BlockedErrMessage)
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending access blocked message from telegram ID", tgID)
+			logger.Error("Error sending access blocked message from telegram ID", err, "ID", tgID)
 
 			return
 		}

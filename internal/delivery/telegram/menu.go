@@ -2,7 +2,6 @@ package telegram
 
 import (
 	"context"
-	"log"
 	"time"
 
 	"rrc-bot/internal/logger"
@@ -13,14 +12,12 @@ import (
 )
 
 func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
-	logger.Info("internal/delivery/telegram/menu.go ## handleMenu ## Начало функции handleMenu")
 	tgID := update.Message.From.ID
-	//logger.Info("internal/delivery/telegram/menu.go ## handleMenu ## - - - - - - - - - - - - - - - - ")
 	tgName := update.Message.From.UserName
 
 	status, err := t.userUseCase.CheckOrRequestAccess(ctx, tgID, tgName)
 	if err != nil {
-		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
+		logger.Error("Error checking or requesting access for telegram ID", err, "ID", tgID)
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при проверке доступа. Попробуйте позже.")
 		t.bot.Send(msg)
 
@@ -34,14 +31,14 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 	}
 
 	if t.menuUseCase == nil {
-		logger.Info("internal/delivery/telegram/menu.go ## handleMenu ## menuUseCase is nil")
+		logger.Info("menuUseCase is nil in handleMenu, skipping execution")
 		return
 	}
 
 	topBlocks, err := t.menuUseCase.GetTopLevel(ctx)
-	// log.Println("internal/delivery/telegram/menu.go ## GetTopLevel ## Blocks=", string(jsonData))
+
 	if err != nil {
-		logger.Error("Telegram bot error", err, "Error getting menu blocks")
+		logger.Error("Error getting menu blocks", err)
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при получении меню. Попробуйте позже.")
 		t.bot.Send(msg)
 
@@ -81,7 +78,7 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 	msg.ReplyMarkup = keyboard
 	_, err = t.bot.Send(msg)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending menu message")
+		logger.Error("Error sending menu message", err)
 	}
 
 	t.setState(tgID, UserState{
@@ -94,8 +91,6 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 func (t *TGHandler) handleMenuSection(ctx context.Context, update tgbotapi.Update) {
 	sectionTitle := update.Message.Text
 
-	log.Println("Перешли в handleMenuSection --------------", sectionTitle)
-
 	// Найдём выбранный раздел среди верхнего уровня
 	topBlocks, err := t.menuUseCase.GetAll(ctx)
 	if err != nil {
@@ -104,8 +99,6 @@ func (t *TGHandler) handleMenuSection(ctx context.Context, update tgbotapi.Updat
 		t.bot.Send(msg)
 		return
 	}
-
-	log.Println("topBlocks", topBlocks)
 
 	var target *domain.Block
 	for _, b := range topBlocks {
@@ -130,7 +123,6 @@ func (t *TGHandler) handleMenuSection(ctx context.Context, update tgbotapi.Updat
 
 	if len(children) > 0 {
 		// Показать подменю
-		log.Println("Показываем подменю")
 		t.showSubmenuReply(update.Message.Chat.ID, children)
 		return
 	}
@@ -188,7 +180,6 @@ func (t *TGHandler) handleMenuBack(ctx context.Context, update tgbotapi.Update) 
 
 // isMenuSection проверяет, что текст соответствует названию раздела
 func (t *TGHandler) isMenuSection(text string) bool {
-	log.Println("Перешли в isMenuSection ")
 	ctx := context.Background()
 	topBlocks, err := t.menuUseCase.GetAll(ctx)
 	if err != nil {

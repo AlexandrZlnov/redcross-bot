@@ -23,14 +23,14 @@ func (t *TGHandler) handleRegistrationStart(_ context.Context, update tgbotapi.U
 
 	_, err := t.bot.Send(msg)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+		logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 		return
 	}
 }
 
 func (t *TGHandler) handleRegistration(ctx context.Context, update tgbotapi.Update) {
-	logger.Info("Received registration request from Telegram ID %d", update.Message.From.ID)
+	logger.Info("Received registration request from Telegram ID", "ID", update.Message.From.ID)
 
 	tgID := update.Message.From.ID
 
@@ -40,7 +40,7 @@ func (t *TGHandler) handleRegistration(ctx context.Context, update tgbotapi.Upda
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+			logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -53,7 +53,7 @@ func (t *TGHandler) handleRegistration(ctx context.Context, update tgbotapi.Upda
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+			logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -70,7 +70,7 @@ func (t *TGHandler) handleRegistration(ctx context.Context, update tgbotapi.Upda
 
 	_, err = t.bot.Send(msg)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+		logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 		return
 	}
@@ -79,7 +79,7 @@ func (t *TGHandler) handleRegistration(ctx context.Context, update tgbotapi.Upda
 }
 
 func (t *TGHandler) handleRegistrationMessage(ctx context.Context, update tgbotapi.Update) {
-	logger.Info("Received registration message from Telegram ID %d", update.Message.From.ID)
+	logger.Info("Received registration message from Telegram ID", "ID", update.Message.From.ID)
 
 	tgID := update.Message.From.ID
 	tgName := update.Message.From.UserName
@@ -87,13 +87,13 @@ func (t *TGHandler) handleRegistrationMessage(ctx context.Context, update tgbota
 
 	err := t.userUseCase.CreateRequest(ctx, tgID, tgName, message)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+		logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка, повторите еще раз")
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+			logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 			return
 		}
@@ -107,7 +107,7 @@ func (t *TGHandler) handleRegistrationMessage(ctx context.Context, update tgbota
 
 	_, err = t.bot.Send(msg)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+		logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 		return
 	}

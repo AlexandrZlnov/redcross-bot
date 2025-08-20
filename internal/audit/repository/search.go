@@ -130,7 +130,7 @@ func (r *PostgresSearchRepository) Search(ctx context.Context, tag string) ([]*d
 	}
 
 	if err = rows.Err(); err != nil {
-		logger.Error("Error during rows iteration for search: %v", err)
+		logger.Error("Error during rows iteration for search", err)
 		return nil, fmt.Errorf("error iterating search results: %w", err)
 	}
 
@@ -175,7 +175,7 @@ func (r *PostgresSearchRepository) GetTopQueries(ctx context.Context) ([]*domain
 	}
 
 	if err = rows.Err(); err != nil {
-		logger.Error("Error during rows iteration for top queries: %v", err)
+		logger.Error("Error during rows iteration for top queries", err)
 		return nil, fmt.Errorf("error iterating top queries results: %w", err)
 	}
 
@@ -211,7 +211,7 @@ func (r *PostgresSearchRepository) GetWorstQueries(ctx context.Context) ([]*doma
 	}
 
 	if err = rows.Err(); err != nil {
-		logger.Error("Error during rows iteration for worst queries: %v", err)
+		logger.Error("Error during rows iteration for worst queries", err)
 		return nil, fmt.Errorf("error iterating worst queries results: %w", err)
 	}
 	return stats, nil

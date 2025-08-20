@@ -48,7 +48,7 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 
 			_, err = t.bot.Send(msg)
 			if err != nil {
-				logger.Error("Telegram bot error: %v", err, "Error sending approval error message.")
+				logger.Error("Error sending approval message via Telegram bot", err)
 			}
 
 			return
@@ -57,7 +57,7 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending approval message for TGName", req.TGName)
+			logger.Error("Error sending approval message", err, "TGName", req.TGName)
 		}
 
 		return
@@ -82,7 +82,7 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 			msg := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, DeclineErrMessage)
 			_, err = t.bot.Send(msg)
 			if err != nil {
-				logger.Error("Telegram bot error: %v", err, "Error sending decline error message for TGName", req.TGName)
+				logger.Error("Error sending decline error message", err, "TGName", req.TGName)
 			}
 
 			return
@@ -90,7 +90,7 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 		msg := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, fmt.Sprintf("Запрос на доступ пользователя @%s отклонен.", req.TGName))
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending decline message for TGName", req.TGName)
+			logger.Error("Error sending decline message", err, "TGName", req.TGName)
 
 			return
 		}
@@ -113,7 +113,7 @@ func (t *TGHandler) findRequest(ctx context.Context, update tgbotapi.Update, ID 
 
 		_, err = t.bot.Send(msg)
 		if err != nil {
-			logger.Error("Telegram bot error: %v", err, "Error sending approval error message.")
+			logger.Error("Error sending approval error message", err)
 		}
 
 		return nil, err

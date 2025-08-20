@@ -26,7 +26,7 @@ func (t *TGHandler) handleSearch(_ context.Context, update tgbotapi.Update) {
 
 	_, err := t.bot.Send(msg)
 	if err != nil {
-		logger.Error("Telegram bot error: %v", err, "Error sending message from telegram ID")
+		logger.Error("Error sending message from telegram ID", err, "ID", tgID)
 
 		return
 	}
@@ -43,7 +43,7 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 
 	status, err := t.userUseCase.CheckOrRequestAccess(ctx, tgID, tgName)
 	if err != nil {
-		logger.Error("Telegram bot error", err, "Error checking or requesting access for telegram ID", tgID)
+		logger.Error("Error checking or requesting access for telegram ID", err, "ID", tgID)
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Ошибка при проверке доступа. Попробуйте позже.")
 		t.bot.Send(msg)
 
@@ -77,7 +77,7 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Произошла ошибка при поиске. Попробуйте позже.")
 		_, sendErr := t.bot.Send(msg)
 		if sendErr != nil {
-			logger.Error("Telegram bot error: %v, Error sending search error message from telegram ID", sendErr, "tgID", tgID)
+			logger.Error("Error sending search error message from telegram ID", sendErr, "tgID", tgID)
 		}
 
 		return

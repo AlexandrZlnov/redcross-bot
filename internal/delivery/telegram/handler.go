@@ -2,7 +2,6 @@ package telegram
 
 import (
 	"context"
-	"log"
 	"rrc-bot/internal/menu/domain"
 	"sync"
 
@@ -51,12 +50,11 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		return
 	}
 
-	logger.Debug("Received update from Telegram ID %d", fromId)
+	logger.Debug("Received update from Telegram ID", "ID", fromId)
 
 	// check callback
 	if update.CallbackQuery != nil {
-		logger.Debug("CallbackQuery received from Telegram ID")
-		log.Println("Получен CallbackQuery от Telegram ID", update.CallbackQuery.From.ID, fromId)
+		logger.Debug("CallbackQuery received from Telegram ID", "ID", update.CallbackQuery.From.ID)
 
 		t.handleCallback(ctx, update)
 
@@ -64,7 +62,7 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	}
 
 	if update.Message == nil {
-		logger.Warn("Received update without a message or callback query for user ID", *fromId)
+		logger.Warn("Received update without a message or callback query for user ID", "ID", *fromId)
 		return // Игнорируем обновления без сообщений
 	}
 
@@ -113,14 +111,12 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		return
 	default:
 		// отработка нажатий reply-кнопок с названиями разделов меню
-		log.Println("Перешли в default по update.Message.Text = ", update.Message.Text)
 		if t.isMenuSection(update.Message.Text) {
 
 			t.handleMenuSection(ctx, update)
 			return
 		}
 	}
-	log.Println("Прошли все проверки -------------------------------")
 
 }
 

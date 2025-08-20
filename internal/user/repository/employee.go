@@ -46,7 +46,7 @@ var EmpErrNotFound = errors.New("employee not found")
 var EmpRequestErrNotFound = errors.New("employee not found")
 
 func (r *EmployeeRepositoryPostgres) GetByTGID(_ context.Context, tgID int64) (*Employee, error) {
-	logger.Debug("Fetching employee by TGID %d", tgID)
+	logger.Debug("Fetching employee by TGID", "tgID", tgID)
 
 	var employee Employee
 
@@ -85,7 +85,7 @@ func (r *EmployeeRepositoryPostgres) ExistRequest(_ context.Context, TGID int64)
 }
 
 func (r *EmployeeRepositoryPostgres) CreateRequest(_ context.Context, employee *Request) error {
-	logger.Debug("Creating employee request for employee ID %d", employee.ID)
+	logger.Debug("Creating employee request for employee ID", "employee_ID", employee.ID)
 
 	_, err := r.db.Exec(insertRequestQuery, employee.TGID, employee.TGName, employee.RequestInfo)
 
@@ -93,7 +93,7 @@ func (r *EmployeeRepositoryPostgres) CreateRequest(_ context.Context, employee *
 }
 
 func (r *EmployeeRepositoryPostgres) FindRequest(_ context.Context, TGID int64) (*Request, error) {
-	logger.Debug("Fetching employee request for employee ID %d", TGID)
+	logger.Debug("Fetching employee request for employee ID", "TGID", TGID)
 
 	var request Request
 	err := r.db.QueryRow(findRequestQuery, TGID).Scan(
@@ -117,7 +117,7 @@ func (r *EmployeeRepositoryPostgres) FindRequest(_ context.Context, TGID int64) 
 }
 
 func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*Request, error) {
-	logger.Debug("Fetching employee request for employee ID %d", employeeID)
+	logger.Debug("Fetching employee request for employee ID", "employee_ID", employeeID)
 
 	var request Request
 	err := r.db.QueryRow(findRequestQuery, employeeID).Scan(
@@ -138,7 +138,7 @@ func (r *EmployeeRepositoryPostgres) GetEmployeeRequestByID(employeeID int64) (*
 }
 
 func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]*Request, error) {
-	logger.Debug("Fetching pending employee requests with limit %d", limit)
+	logger.Debug("Fetching pending employee requests with limit", "limit", limit)
 
 	rows, err := r.db.Query(findPendingQuery, limit)
 	if err != nil {
@@ -168,7 +168,7 @@ func (r *EmployeeRepositoryPostgres) GetPendingRequests(limit int) ([]*Request, 
 }
 
 func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]Employee, error) {
-	logger.Debug("Fetching employees by TGIDs %v", tgIDs)
+	logger.Debug("Fetching employees by TGIDs", "tgIDs", tgIDs)
 
 	rows, err := r.db.Query(findByTGIDSQuery, pq.Array(tgIDs))
 	if err != nil {
@@ -189,7 +189,7 @@ func (r *EmployeeRepositoryPostgres) GetEmployeesByIDs(tgIDs []int64) ([]Employe
 }
 
 func (r *EmployeeRepositoryPostgres) Create(ctx context.Context, employee *Employee) error {
-	logger.Debug("Creating employee with TGID %d and TGName %s", employee.TGID, employee.TGName)
+	logger.Debug("Creating employee with TGID and TGName", "TGID", employee.TGID, "TGName", employee.TGName)
 
 	_, err := r.db.Exec(insertQuery, employee.TGName, employee.TGID, employee.IsBlocked) // todo: add transaction
 
@@ -197,7 +197,7 @@ func (r *EmployeeRepositoryPostgres) Create(ctx context.Context, employee *Emplo
 }
 
 func (r *EmployeeRepositoryPostgres) UpdateStatus(ctx context.Context, TGID int64, status UserStatus) error {
-	logger.Debug("Updating employee request status for TGID %d to status %s", TGID, status)
+	logger.Debug("Updating employee request status for TGID to status", "TGID", TGID, "status", status)
 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {

@@ -25,10 +25,9 @@ func (s *SearchService) Search(ctx context.Context, tag string) ([]*domain.MenuI
 		return []*domain.MenuItem{}, nil
 	}
 
-	logger.Info("Searching for", "tag", normalizedTag)
 	results, err := s.searchRepo.Search(ctx, normalizedTag)
 	if err != nil {
-		logger.Error("SearchRepository returned an error: %v", err)
+		logger.Error("SearchRepository returned an error", err)
 		return nil, fmt.Errorf("failed to get search results from repository: %w", err)
 	}
 	if err := s.searchRepo.LogSearch(ctx, nil, normalizedTag, len(results)); err != nil {
