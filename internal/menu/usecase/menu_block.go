@@ -89,3 +89,7 @@ func (uc *menuBlockUseCase) GetBlockContent(ctx context.Context, blockID uuid.UU
 	}
 	return content, nil
 }
+
+func (uc *menuBlockUseCase) DeleteMenuBlock(ctx context.Context, id uuid.UUID) error {
+	return uc.repo.DeleteMenuBlock(ctx, id)
+}

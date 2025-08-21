@@ -26,6 +26,8 @@ func SetupRouter(mux *http.ServeMux, handler *BlockHandler) *http.ServeMux {
 				handler.CreateMenuBlock(w, r)
 			case http.MethodPatch:
 				handler.UpdateMenuBlock(w, r)
+			case http.MethodDelete:
+				handler.DeleteMenuBlock(w, r)
 			default:
 				respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
 			}

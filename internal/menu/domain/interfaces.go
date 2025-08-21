@@ -17,7 +17,10 @@ type BlockRepository interface {
 	Create(ctx context.Context, block *models.MenuBlock) (*models.MenuBlock, error)
 	Update(ctx context.Context, block *models.MenuBlock) (*models.MenuBlock, error)
 	UpdateSearchVisibility(ctx context.Context, id uuid.UUID, isSearchable bool) error
+
 	GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error)
+
+	DeleteMenuBlock(ctx context.Context, id uuid.UUID) error
 }
 
 // BlockUseCase определяет бизнес-логику
@@ -29,5 +32,8 @@ type BlockUseCase interface {
 	Create(ctx context.Context, block *BlockCreate) (*Block, error)
 	Update(ctx context.Context, ID uuid.UUID, block *BlockUpdate) (*Block, error)
 	UpdateSearchVisibility(ctx context.Context, id uuid.UUID, isSearchable bool) error
+
 	GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error)
+
+	DeleteMenuBlock(ctx context.Context, id uuid.UUID) error
 }
