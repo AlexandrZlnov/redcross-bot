@@ -75,6 +75,13 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		return // Игнорируем обновления без сообщений
 	}
 
+	if t.feedbackHandler.HandleCommand(update) {
+		return
+	}
+	if t.feedbackHandler.HandleMessage(ctx, update) {
+		return
+	}
+
 	switch update.Message.Command() {
 	case start:
 		t.handleStart(ctx, update)
@@ -115,7 +122,10 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	case "Поиск":
 		t.handleSearch(ctx, update)
 		return
-	case "◀ Назад":
+	case "Обратная связь":
+		t.feedbackHandler.ShowFeedbackMenu(update.Message.Chat.ID)
+		return
+	case "◀ Назад", "Назад":
 		t.handleMenuBack(ctx, update)
 		return
 	default:

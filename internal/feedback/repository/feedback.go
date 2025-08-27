@@ -27,7 +27,7 @@ func NewFeedbackRepo(db *pgxpool.Pool) *FeedbackRepo {
 }
 
 func InitPgxPool(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
-	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s ssmode=disable",
+	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
 		cfg.Postgres.Host, cfg.Postgres.Port, cfg.Postgres.User, cfg.Postgres.Password, cfg.Postgres.DBName)
 	db, err := pgxpool.New(ctx, dsn)
 	if err != nil {
