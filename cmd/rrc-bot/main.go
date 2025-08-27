@@ -50,6 +50,10 @@ func main() {
 	}
 	defer db.Close()
 
+	// init pgxPool for feedback
+	dbPgxPool, _ := feedbackrepo.InitPgxPool(ctx, cfg)
+	defer dbPgxPool.Close()
+
 	// init TG bot part
 	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
 	if err != nil {
@@ -65,7 +69,7 @@ func main() {
 	searchRepo := auditrepository.NewPostgresSearchRepository(db)
 	searchServ := auditusecase.NewSearchService(searchRepo)
 
-	feedbackRepo := feedbackrepo.NewFeedbackRepo(db)
+	feedbackRepo := feedbackrepo.NewFeedbackRepo(dbPgxPool)
 	feedbackHandler := feedbackhandler.NewFeedbackHandler(feedbackRepo, bot)
 
 	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot, feedbackHandler)
