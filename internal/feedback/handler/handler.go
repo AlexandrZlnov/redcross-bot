@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"rrc-bot/internal/feedback/models"
 	"rrc-bot/internal/feedback/repository"
+	"rrc-bot/internal/logger"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -103,6 +104,7 @@ func (h *FeedbackHandler) processFeedback(
 	var response string
 	if err != nil {
 		response = "Ошибка при сохранении. Попробуйте позже."
+		logger.Warn("Error with send feedback, %s", err)
 	} else {
 		response = "Спасибо! Ваше сообщение сохранено."
 	}
