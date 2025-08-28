@@ -16,6 +16,7 @@ import (
 	"rrc-bot/internal/config"
 	dh "rrc-bot/internal/delivery/http"
 	tghandler "rrc-bot/internal/delivery/telegram"
+	fbrepository "rrc-bot/internal/feedback/repository"
 	menurepo "rrc-bot/internal/menu/repository"
 	menucase "rrc-bot/internal/menu/usecase"
 	"rrc-bot/internal/scheduler"
@@ -64,6 +65,10 @@ func main() {
 	searchServ := auditusecase.NewSearchService(searchRepo)
 
 	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot)
+
+	// feedback wiring
+	fbRepo := fbrepository.NewFeedbackRepo(db)
+	tgHandler = tgHandler.WithAdminChatID(cfg.Telegram.AdminChatID).WithFeedbackRepo(fbRepo)
 
 	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
 	tgBot.Start(ctx)

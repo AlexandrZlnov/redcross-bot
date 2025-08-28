@@ -2,13 +2,16 @@ package telegram
 
 import (
 	"context"
+	"fmt"
 	"rrc-bot/internal/menu/domain"
+	"strings"
 	"sync"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 
 	auditDomain "rrc-bot/internal/audit/domain"
 
+	fbrepo "rrc-bot/internal/feedback/repository"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
 )
@@ -21,6 +24,9 @@ type TGHandler struct {
 
 	userState map[int64]UserState
 	mu        sync.Mutex
+
+	adminChatID  int64
+	feedbackRepo *fbrepo.FeedbackRepo
 }
 
 func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase auditDomain.SearchUseCase, menuUseCase domain.BlockUseCase, bot *tgbotapi.BotAPI) *TGHandler {
@@ -32,6 +38,16 @@ func NewTelegramHandler(userUseCase *usecase.Service, searchUseCase auditDomain.
 		userState:     make(map[int64]UserState),
 		mu:            sync.Mutex{},
 	}
+}
+
+func (t *TGHandler) WithAdminChatID(adminChatID int64) *TGHandler {
+	t.adminChatID = adminChatID
+	return t
+}
+
+func (t *TGHandler) WithFeedbackRepo(repo *fbrepo.FeedbackRepo) *TGHandler {
+	t.feedbackRepo = repo
+	return t
 }
 
 const (
@@ -86,6 +102,9 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		t.handleMenu(ctx, update)
 
 		return
+	case "feedbacks":
+		t.handleListFeedbacks(ctx, update)
+		return
 	default:
 		//none
 	}
@@ -118,6 +137,45 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		}
 	}
 
+}
+
+func (t *TGHandler) handleListFeedbacks(ctx context.Context, update tgbotapi.Update) {
+	if t.adminChatID == 0 || update.Message.Chat.ID != t.adminChatID {
+		return
+	}
+
+	if t.feedbackRepo == nil {
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Feedback repository is not configured")
+		t.bot.Send(msg)
+		return
+	}
+
+	feedbacks, err := t.feedbackRepo.ListFeedbacks(ctx, 20)
+	if err != nil {
+		logger.Error("Failed to list feedbacks", err)
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Не удалось получить список отзывов")
+		t.bot.Send(msg)
+		return
+	}
+
+	if len(feedbacks) == 0 {
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Нет отзывов")
+		t.bot.Send(msg)
+		return
+	}
+
+	var b strings.Builder
+	b.WriteString("Последние отзывы:\n\n")
+	for i, fb := range feedbacks {
+		if i >= 20 {
+			break
+		}
+		line := fmt.Sprintf("%d) @%s [%s]\n%s\n\n", i+1, fb.Username, string(fb.Type), fb.Message)
+		b.WriteString(line)
+	}
+
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, b.String())
+	t.bot.Send(msg)
 }
 
 func extractId(update tgbotapi.Update) *int64 {
