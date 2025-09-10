@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"rrc-bot/internal/config"
 	"rrc-bot/internal/feedback/models"
 
 	"github.com/google/uuid"
@@ -32,6 +33,15 @@ func NewFeedbackRepo(db *sql.DB) *FeedbackRepo {
 	return &FeedbackRepo{db: db}
 }
 
+func InitPgxPool(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
+	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		cfg.Postgres.Host, cfg.Postgres.Port, cfg.Postgres.User, cfg.Postgres.Password, cfg.Postgres.DBName)
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to database with pgx:%w", err)
+	}
+	return db, nil
+}
 func (r *FeedbackRepo) CreateFeedback(ctx context.Context, params models.FeedbackCreateParams) (*models.Feedback, error) {
 
 	id := uuid.New()
