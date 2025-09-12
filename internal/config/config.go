@@ -25,8 +25,10 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	Port int    `mapstructure:"port"`
-	Host string `mapstructure:"host"`
+	Port         int    `mapstructure:"port"`
+	Host         string `mapstructure:"host"`
+	FrontendHOST string `mapstructure:"frontend_host"`
+	FrontendPort int    `mapstructure:"frontend_port"`
 }
 
 type PostgresConfig struct {
@@ -90,6 +92,10 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return &config, nil
+}
+
+func (s ServerConfig) FrontendURL() string {
+	return fmt.Sprintf("http://%s:%d", s.FrontendHOST, s.FrontendPort)
 }
 
 func (c *Config) ValidateConfig() error {

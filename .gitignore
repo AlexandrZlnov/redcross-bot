@@ -1,1 +1,10 @@
 .idea/
+
+# Правила для Frontend Node.js/React/Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.local.env
+frontend/coverage/
+frontend/.eslintcache
+frontend/.idea/

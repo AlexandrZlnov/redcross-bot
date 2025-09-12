@@ -1,6 +1,8 @@
 server:
   port: 8080
   host: 0.0.0.0
+  frontend_host: localhost
+  frontend_port: 5173
 
 postgres:
   host: postgres

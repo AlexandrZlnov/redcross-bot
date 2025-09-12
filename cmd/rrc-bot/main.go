@@ -93,13 +93,15 @@ func main() {
 	repo := menurepo.NewPostgresMenuBlockRepository(db)
 	useCase := menucase.NewMenuBlockUseCase(repo)
 	handler := dh.NewMenuBlockHandler(useCase, cfg.Auth)
-	router := dh.SetupRouter(mux, handler)
+	mux = dh.SetupRouter(mux, handler)
 
 	// auth part
 	authRepo := repository.NewAuthRepository(db)
 	authSvc := usecase.NewAuthService(authRepo, cfg.Auth)
 	authHandler := dh.NewAuthHandler(authSvc, cfg.Auth)
-	router = dh.SetupRouterAuth(router, authHandler)
+	mux = dh.SetupRouterAuth(mux, authHandler)
+
+	router := dh.CorsMiddleware(cfg.Server.FrontendURL())(mux)
 
 	// admin notifier
 	adminNotifier := scheduler.NewNotifier(&cfg.Telegram, regUseCase, bot)
