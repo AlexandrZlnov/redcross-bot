@@ -62,7 +62,13 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
-	tokens, err := h.authUseCase.RefreshToken(ctx, req.AccessToken, req.RefreshToken)
+
+	claims, err := usecase.ParseToken(req.RefreshToken, h.jwtSecret)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Invalid refresh token")
+		return
+	}
+	tokens, err := h.authUseCase.RefreshAccessToken(ctx, claims.Username, req.RefreshToken)
 	if err != nil {
 		respondWithError(w, http.StatusUnauthorized, err.Error())
 		return

@@ -36,8 +36,8 @@ func (s *AuthService) Authenticate(ctx context.Context, username, password strin
 	return tokens, nil
 }
 
-// RefreshToken обновляет пару JWT-токенов (access + refresh) для пользователя
-func (s *AuthService) RefreshToken(ctx context.Context, username string, refreshToken string) (*security.TokenPair, error) {
+// RefreshToken обновляет Access токен для пользователя
+func (s *AuthService) RefreshAccessToken(ctx context.Context, username string, refreshToken string) (*security.TokenPair, error) {
 	logger.Debug("Refreshing tokens", "username", username)
 
 	user, err := s.repo.GetUser(ctx, username)
@@ -51,14 +51,14 @@ func (s *AuthService) RefreshToken(ctx context.Context, username string, refresh
 		return nil, errors.New("invalid refresh token")
 	}
 
-	tokens, err := s.generateNewTokensPair(ctx, username)
+	tokens, err := s.generateAccessWithOldRefresh(ctx, username, refreshToken)
 	if err != nil {
 		logger.Error("Failed to generate new tokens when called from RefreshToken method", err,
 			"username", username)
 		return nil, errors.New("failed to generate tokens")
 	}
 
-	logger.Info("Tokens refreshed successfully", "username", username)
+	logger.Info("AccessToken refreshed successfully", "username", username)
 
 	return tokens, nil
 }
@@ -70,13 +70,13 @@ func (s *AuthService) generateNewTokensPair(ctx context.Context, username string
 		return nil, errors.New("user not found")
 	}
 
-	accessToken, err := s.generateToken(username, s.config.AccessExpire)
+	accessToken, err := s.generateToken(&user, s.config.AccessExpire)
 	if err != nil {
 		logger.Error("Failed to generate access token", err, "username", username)
 		return nil, err
 	}
 
-	refreshToken, err := s.generateToken(username, s.config.RefreshExpire)
+	refreshToken, err := s.generateToken(&user, s.config.RefreshExpire)
 	if err != nil {
 		logger.Error("Failed to generate refresh token", err, "username", username)
 		return nil, err
@@ -94,15 +94,15 @@ func (s *AuthService) generateNewTokensPair(ctx context.Context, username string
 	}, nil
 }
 
-func (s *AuthService) generateToken(username string, duration time.Duration) (string, error) {
+func (s *AuthService) generateToken(user *security.User, duration time.Duration) (string, error) {
 	tNow := time.Now()
 
 	claims := &security.Claims{
-		Username: username,
+		Username: user.Username,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(tNow.Add(duration)),
 			IssuedAt:  jwt.NewNumericDate(tNow),
-			Subject:   username,
+			Subject:   user.Username,
 		},
 	}
 
@@ -131,4 +131,36 @@ func (s *AuthService) Logout(ctx context.Context, username, refreshToken string)
 	logger.Info("User logged out successfully", "username", username)
 
 	return nil
+}
+
+func ParseToken(refrestTokenStr, secret string) (*security.Claims, error) {
+	token, err := jwt.ParseWithClaims(refrestTokenStr, &security.Claims{}, func(token *jwt.Token) (interface{}, error) {
+		return []byte(secret), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if claims, ok := token.Claims.(*security.Claims); ok && token.Valid {
+		return claims, nil
+	}
+	return nil, jwt.ErrTokenInvalidClaims
+}
+
+func (s *AuthService) generateAccessWithOldRefresh(ctx context.Context, username, refreshToken string) (*security.TokenPair, error) {
+	user, err := s.repo.GetUser(ctx, username)
+
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+
+	accessToken, err := s.generateToken(&user, s.config.AccessExpire)
+	if err != nil {
+		return nil, err
+	}
+
+	return &security.TokenPair{
+		AccessToken:  accessToken,
+		RefreshToken: refreshToken, // возвращаем старый
+	}, nil
 }

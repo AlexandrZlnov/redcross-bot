@@ -60,7 +60,7 @@ func SetupRouter(mux *http.ServeMux, handler *BlockHandler) *http.ServeMux {
 			chainMiddleware(handlerFunc,
 				handler.recoveryMiddleware,
 				handler.loggingMiddleware,
-				//handler.authMiddleware, // вот здесь применяется проверка токена
+				handler.authMiddleware, // проверка токена
 			),
 		)
 	}

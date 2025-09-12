@@ -29,5 +29,5 @@ audit:
 
 auth:
   jwt_secret: "secret_key"
-  access_expire_min: 30
-  refresh_expire_hour: 240
+  access_expire_min: "30m"
+  refresh_expire_hour: "240h"

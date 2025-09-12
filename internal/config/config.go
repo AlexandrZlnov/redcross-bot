@@ -126,9 +126,11 @@ func (c *Config) ValidateConfig() error {
 	if c.Audit.RetentionDays <= 0 {
 		return fmt.Errorf("invalid audit retention days: %d", c.Audit.RetentionDays)
 	}
-
 	if c.Auth.JWTSecret == "" {
 		return fmt.Errorf("JWT secret not specified")
+	}
+	if c.Auth.AccessExpire == 0 || c.Auth.RefreshExpire == 0 {
+		return fmt.Errorf("Time durations for tokensnot specified")
 	}
 
 	return nil
