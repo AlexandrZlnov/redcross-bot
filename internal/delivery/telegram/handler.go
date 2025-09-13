@@ -3,6 +3,7 @@ package telegram
 import (
 	"context"
 	"fmt"
+	"rrc-bot/internal/feedback/handler"
 	"rrc-bot/internal/menu/domain"
 	"strings"
 	"sync"
@@ -13,7 +14,6 @@ import (
 
 	fbrepo "rrc-bot/internal/feedback/repository"
 
-	"rrc-bot/internal/feedback/handler"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/user/usecase"
 )

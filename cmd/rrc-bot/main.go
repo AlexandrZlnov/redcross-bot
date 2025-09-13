@@ -17,8 +17,6 @@ import (
 	dh "rrc-bot/internal/delivery/http"
 	tghandler "rrc-bot/internal/delivery/telegram"
 
-	fbrepository "rrc-bot/internal/feedback/repository"
-
 	feedbackhandler "rrc-bot/internal/feedback/handler"
 	feedbackrepo "rrc-bot/internal/feedback/repository"
 
@@ -54,10 +52,6 @@ func main() {
 	}
 	defer db.Close()
 
-	// init pgxPool for feedback
-	dbPgxPool, _ := feedbackrepo.InitPgxPool(ctx, cfg)
-	defer dbPgxPool.Close()
-
 	// init TG bot part
 	bot, err := tgbotapi.NewBotAPI(cfg.Telegram.BotToken)
 	if err != nil {
@@ -73,14 +67,13 @@ func main() {
 	searchRepo := auditrepository.NewPostgresSearchRepository(db)
 	searchServ := auditusecase.NewSearchService(searchRepo)
 
-	feedbackRepo := feedbackrepo.NewFeedbackRepo(dbPgxPool)
-	feedbackHandler := feedbackhandler.NewFeedbackHandler(feedbackRepo, bot)
+	feedbackRepo := feedbackrepo.NewFeedbackRepo(db)
+	feedbackHandler := feedbackhandler.NewFeedbackHandler(feedbackRepo, bot, cfg.Telegram.AdminChatID)
 
 	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot, feedbackHandler)
 
 	// feedback wiring
-	fbRepo := feedbackrepo.NewFeedbackRepo(db)
-	tgHandler = tgHandler.WithAdminChatID(cfg.Telegram.AdminChatID).WithFeedbackRepo(fbRepo)
+	tgHandler = tgHandler.WithAdminChatID(cfg.Telegram.AdminChatID).WithFeedbackRepo(feedbackRepo)
 
 	tgBot := telegram.NewRRCBot(&cfg.Telegram, tgHandler, bot)
 	tgBot.Start(ctx)

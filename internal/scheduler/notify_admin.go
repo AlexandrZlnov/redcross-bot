@@ -23,6 +23,7 @@ const (
 
 func (n *Notifier) StartNotifyRequestsAdmin(ctx context.Context) {
 	logger.Debug("Starting admin notification scheduler for pending employee requests")
+	fmt.Println("Admin notifier started")
 
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()

@@ -94,6 +94,39 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 
 			return
 		}
+	case strings.HasPrefix(data, "fb_work:"):
+		id := strings.TrimPrefix(data, "fb_work:")
+		_ = t.feedbackHandler.SetStatus(ctx, id, "in_progress")
+
+		edit := tgbotapi.NewEditMessageText(
+			update.CallbackQuery.Message.Chat.ID,
+			update.CallbackQuery.Message.MessageID,
+			update.CallbackQuery.Message.Text+"\n\nСтатус: 🔄 В работе",
+		)
+		t.bot.Send(edit)
+		return
+	case strings.HasPrefix(data, "fb_close:"):
+		id := strings.TrimPrefix(data, "fb_close:")
+		_ = t.feedbackHandler.SetStatus(ctx, id, "closed")
+
+		edit := tgbotapi.NewEditMessageText(
+			update.CallbackQuery.Message.Chat.ID,
+			update.CallbackQuery.Message.MessageID,
+			update.CallbackQuery.Message.Text+"\n\nСтатус: ✅ Закрыт",
+		)
+		t.bot.Send(edit)
+		return
+	case strings.HasPrefix(data, "fb_reply:"):
+		ticketID := strings.TrimPrefix(data, "fb_reply:")
+		t.feedbackHandler.StartReply(update.CallbackQuery.From.ID, ticketID)
+		edit := tgbotapi.NewEditMessageText(
+			update.CallbackQuery.Message.Chat.ID,
+			update.CallbackQuery.Message.MessageID,
+			update.CallbackQuery.Message.Text+"\n\nОжидание ответа администратора...",
+		)
+		t.bot.Send(edit)
+		return
+
 	}
 
 }
