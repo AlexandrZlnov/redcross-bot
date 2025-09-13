@@ -9,23 +9,57 @@ export default function SearchStatsPage() {
 
   useEffect(() => {
     (async () => {
-      setTop(await getTopQueries());
-      setWorst(await getWorstQueries());
+      const topRes = await getTopQueries();
+      const worstRes = await getWorstQueries();
+
+      // добавляем id, чтобы Table не ругался
+      setTop(topRes.map((q, idx) => ({ ...q, id: q.QueryText || String(idx) })));
+      setWorst(worstRes.map((q, idx) => ({ ...q, id: q.QueryText || String(idx) })));
     })();
   }, []);
 
-  return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-semibold">Search Stats</h2>
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
-      <div>
-        <h3 className="text-lg font-semibold mb-2">Top queries</h3>
-        <Table columns={[{ key: 'query', label: 'Query' }, { key: 'count', label: 'Count' }] as any} rows={top} />
+  const formatNumber = (n: number) => n.toFixed(2);
+
+  const columns = [
+    { key: 'QueryText', label: 'Запрос' },
+    { key: 'Count', label: 'Кол-во' },
+    {
+      key: 'AvgResults',
+      label: 'Среднее кол-во результатов',
+      render: (row: SearchQueryStat) => formatNumber(row.AvgResults),
+    },
+    {
+      key: 'LastUsed',
+      label: 'Последний раз использован',
+      render: (row: SearchQueryStat) => formatDate(row.LastUsed),
+    },
+  ] as const satisfies {
+    key: keyof SearchQueryStat;
+    label: string;
+    render?: (row: SearchQueryStat) => React.ReactNode;
+  }[];
+
+  return (
+    <div className="space-y-8">
+      <h2 className="text-2xl font-bold">📊 Статистика поиска</h2>
+
+      <div className="space-y-4">
+        <h3 className="text-xl font-semibold">Топ запросов</h3>
+        <Table<SearchQueryStat> columns={columns} rows={top} />
       </div>
 
-      <div>
-        <h3 className="text-lg font-semibold mb-2">Worst queries</h3>
-        <Table columns={[{ key: 'query', label: 'Query' }, { key: 'count', label: 'Count' }] as any} rows={worst} />
+      <div className="space-y-4">
+        <h3 className="text-xl font-semibold">Худшие запросы</h3>
+        <Table<SearchQueryStat> columns={columns} rows={worst} />
       </div>
     </div>
   );

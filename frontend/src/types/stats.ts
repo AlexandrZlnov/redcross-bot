@@ -1,4 +1,7 @@
 export type SearchQueryStat = {
-  query: string;
-  count: number;
+  id: string;
+  QueryText: string;
+  Count: number;
+  AvgResults: number;
+  LastUsed: string;
 };

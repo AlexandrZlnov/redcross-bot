@@ -18,6 +18,10 @@ export async function createBlock(payload: BlockCreate): Promise<Block> {
   return data;
 }
 
+export async function deleteBlock(id: string): Promise<void> {
+  await api.delete('/admin/blocks', { params: { id } });
+}
+
 export async function updateBlock(id: string, payload: BlockUpdate): Promise<Block> {
   const { data } = await api.patch<Block>('/admin/blocks', payload, { params: { id } });
   return data;

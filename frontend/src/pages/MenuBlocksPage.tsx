@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getAllBlocks, updateBlock, reorderBlocks } from '../services/blocks.service';
-import type { Block } from '../types/blocks';
+import { getAllBlocks, updateBlock, reorderBlocks, createBlock, deleteBlock  } from '../services/blocks.service';
+import type { Block , BlockCreate, BlockUpdate} from '../types/blocks';
 import {
   Search,
   Filter,
@@ -17,6 +17,7 @@ type BlockWithContent = Block & {
   content: string;
   order_index?: number | null;
   tags?: string[];
+  delete?: boolean;
 };
 
 type SortKey = 'title' | 'created_at' | 'is_searchable';
@@ -34,6 +35,61 @@ export default function MenuBlocksPage() {
   const pageSize = 12;
   const [dragId, setDragId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [isAdding, setIsAdding] = useState(false);
+  const [newBlock, setNewBlock] = useState<Partial<BlockWithContent>>({
+    title: '',
+    description: '',
+    content: '',
+    link: '',
+    is_searchable: false,
+    parent_id: null,
+    tags: [],
+  });
+
+  const handleCreate = async () => {
+    try {
+      const payload: BlockCreate = {
+        title: newBlock.title ?? '',
+        description: newBlock.description ?? '',
+        content: newBlock.content ?? '',
+        link: newBlock.link ?? '',
+        is_searchable: newBlock.is_searchable ?? false,
+        parent_id: newBlock.parent_id ?? null,
+        tags: newBlock.tags ?? [],
+      };
+
+      await createBlock(payload);
+      setIsAdding(false);
+      setNewBlock({
+        title: '',
+        description: '',
+        content: '',
+        link: '',
+        is_searchable: false,
+        parent_id: null,
+        tags: [],
+      });
+      await loadBlocks();
+    } catch (err) {
+      console.error('Ошибка при создании блока:', err);
+    }
+  };
+
+  // Удаляем блок через чек-бокс 
+  // поэтому отдельный handleDelete не нужен
+  /*
+  const handleDelete = async (id: string) => {
+    if (!window.confirm('Удалить этот блок?')) return;
+    try {
+      await deleteBlock(id);
+      setEditingId(null);
+      await loadBlocks();
+    } catch (err) {
+        console.error('Ошибка при удалении блока:', err);
+      }
+  };
+  */
 
   const loadBlocks = async () => {
     try {
@@ -70,6 +126,7 @@ export default function MenuBlocksPage() {
       link: row.link,
       is_searchable: row.is_searchable,
       tags: row.tags || [],
+      delete: false,
     });
   };
 
@@ -87,22 +144,30 @@ export default function MenuBlocksPage() {
   };
 
   const saveRow = async () => {
-    if (!editingId) return;
+    if (!editingId) return; // безопасная проверка
+
     try {
-      const payload = {
-        title: draft.title ?? '',
-        description: draft.description ?? '',
-        content: draft.content ?? '',
-        link: draft.link ?? '',
-        tags: draft.tags || [],
-        is_searchable: !!draft.is_searchable,
-      };
-      await updateBlock(editingId, payload);
+      if (draft.delete) {
+        // Если галочка удаления установлена
+        await deleteBlock(editingId);
+      } else {
+        const payload: BlockUpdate = {
+          title: draft.title ?? '',
+          description: draft.description ?? '',
+          content: draft.content ?? '',
+          link: draft.link ?? '',
+          tags: draft.tags || [],
+          is_searchable: !!draft.is_searchable,
+        };
+        await updateBlock(editingId, payload);
+      }
+
+      // Очистка состояния после сохранения/удаления
       setEditingId(null);
       setDraft({});
       await loadBlocks();
     } catch (err) {
-      console.error('Ошибка сохранения:', err);
+      console.error('Ошибка сохранения/удаления:', err);
     }
   };
 
@@ -177,6 +242,8 @@ export default function MenuBlocksPage() {
 
       {/* Toolbar */}
       <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+      <div className="flex flex-col gap-4">
+        {/* Первая строка: Поиск, Все разделы, Выбор даты */}
         <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -187,8 +254,8 @@ export default function MenuBlocksPage() {
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
-          
-          <div className="flex flex-wrap gap-3 items-center">
+      
+          <div className="flex flex-wrap gap-3 items-center w-full lg:w-auto">
             <div className="flex items-center gap-2">
               <Filter className="h-4 w-4 text-gray-400" />
               <select
@@ -203,16 +270,6 @@ export default function MenuBlocksPage() {
                 ))}
               </select>
             </div>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={onlySearchable}
-                onChange={e => setOnlySearchable(e.target.checked)}
-                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
-              <span className="text-sm text-gray-700">Только searchable</span>
-            </label>
 
             <div className="flex items-center gap-2">
               <select
@@ -234,7 +291,30 @@ export default function MenuBlocksPage() {
             </div>
           </div>
         </div>
+
+          {/* Вторая строка: Кнопка добавить + Только searchable */}
+          <div className="flex justify-between items-center">
+            <button
+              onClick={() => setIsAdding(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 text-sm font-medium"
+            >
+              + Добавить блок
+            </button>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={onlySearchable}
+                onChange={e => setOnlySearchable(e.target.checked)}
+                className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm text-gray-700">Только searchable</span>
+            </label>
+          </div>
+        </div>
       </div>
+
+      {/* Add Block Button / Form */}
 
       {/* Table */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
@@ -330,6 +410,7 @@ export default function MenuBlocksPage() {
                         <input
                           value={getTagsDisplayValue()}
                           onChange={handleTagsChange}
+                          type="text"
                           placeholder="tag1, tag2, tag3"
                           className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500"
                         />
@@ -376,21 +457,34 @@ export default function MenuBlocksPage() {
                     
                     <td className="px-4 py-4">
                       {isEditing ? (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={saveRow}
-                            className="inline-flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-500"
-                          >
-                            <Check className="h-4 w-4" />
-                            Сохранить
-                          </button>
-                          <button
-                            onClick={cancelEdit}
-                            className="inline-flex items-center gap-1 px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 focus:ring-2 focus:ring-gray-500"
-                          >
-                            <X className="h-4 w-4" />
-                            Отмена
-                          </button>
+                        <div className="flex flex-col gap-2">
+                          <div className="flex gap-2">
+                            <button
+                              onClick={saveRow}
+                              className="inline-flex items-center gap-1 px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-500"
+                            >
+                              <Check className="h-4 w-4" />
+                              Сохранить
+                            </button>
+                            <button
+                              onClick={cancelEdit}
+                              className="inline-flex items-center gap-1 px-3 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 focus:ring-2 focus:ring-gray-500"
+                            >
+                              <X className="h-4 w-4" />
+                              Отмена
+                            </button>
+                          </div>
+
+                          {/* Новый чекбокс для удаления */}
+                          <label className="flex items-center gap-2 mt-2">
+                            <input
+                              type="checkbox"
+                              checked={!!draft.delete}
+                              onChange={e => applyDraftChange('delete', e.target.checked)}
+                              className="rounded border-gray-300 text-red-600 focus:ring-red-500"
+                            />
+                            <span className="text-sm text-red-700">Удалить блок при сохранении</span>
+                          </label>
                         </div>
                       ) : (
                         <button
@@ -409,6 +503,80 @@ export default function MenuBlocksPage() {
           </table>
         </div>
       </div>
+
+      {/* Modal для добавления нового блока */}
+      {isAdding && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+            <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-lg">
+              <h2 className="text-xl font-bold mb-4">Новый блок</h2>
+
+              <div className="space-y-4">
+                <input
+                  value={newBlock.title ?? ''}
+                  onChange={e => setNewBlock(prev => ({ ...prev, title: e.target.value }))}
+                  placeholder="Title"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2"
+                />
+                <input
+                  value={newBlock.description ?? ''}
+                  onChange={e => setNewBlock(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Description"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2"
+                />
+                <textarea
+                  value={newBlock.content ?? ''}
+                  onChange={e => setNewBlock(prev => ({ ...prev, content: e.target.value }))}
+                  placeholder="Content"
+                  rows={4}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2"
+                />
+                <select
+                  value={newBlock.parent_id ?? 'root'}
+                  onChange={e => setNewBlock(prev => ({ ...prev, parent_id: e.target.value === 'root' ? null : e.target.value }))}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2"
+                >
+                  <option value="root">Корневой</option>
+                  {parents.map(p => (
+                    <option key={p.id} value={p.id}>{p.title}</option>
+                  ))}
+                </select>
+                <input
+                  value={(newBlock.tags ?? []).join(', ')}
+                  onChange={e => setNewBlock(prev => ({
+                    ...prev,
+                    tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean),
+                  }))}
+                  placeholder="Tags (через запятую)"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2"
+                />
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!!newBlock.is_searchable}
+                    onChange={e => setNewBlock(prev => ({ ...prev, is_searchable: e.target.checked }))}
+                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>Searchable</span>
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  onClick={() => setIsAdding(false)}
+                  className="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600"
+                >
+                  Отмена
+                </button>
+                <button
+                  onClick={handleCreate}
+                  className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                >
+                  Создать
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       {/* Pagination */}
       <div className="mt-6 flex items-center justify-between">
