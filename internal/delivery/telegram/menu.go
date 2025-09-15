@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"rrc-bot/internal/logger"
@@ -91,7 +92,7 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 func (t *TGHandler) handleMenuSection(ctx context.Context, update tgbotapi.Update) {
 	sectionTitle := update.Message.Text
 
-	// Найдём выбранный раздел среди верхнего уровня
+	// Найдём выбранный раздел
 	topBlocks, err := t.menuUseCase.GetAll(ctx)
 	if err != nil {
 		logger.Error("Error getting top level blocks", err)
@@ -136,12 +137,45 @@ func (t *TGHandler) handleMenuSection(ctx context.Context, update tgbotapi.Updat
 		return
 	}
 
+	if sectionTitle == "Оценка адаптации (опросы, обратная связь)" {
+		row := tgbotapi.NewKeyboardButtonRow(tgbotapi.NewKeyboardButton("◀ Назад"))
+		keyboard := tgbotapi.NewReplyKeyboard(row)
+		keyboard.ResizeKeyboard = true
+
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Оцените вашу адаптацию от 1 до 5")
+		msg.ReplyMarkup = keyboard
+		msg.ReplyMarkup = getStarsKeyboard(0)
+		_, err = t.bot.Send(msg)
+		if err != nil {
+
+		}
+
+		return
+	}
+
 	msg := tgbotapi.NewMessage(update.Message.Chat.ID, content)
 	backBtn := tgbotapi.NewKeyboardButton("◀ Назад")
 	keyboard := tgbotapi.NewReplyKeyboard(tgbotapi.NewKeyboardButtonRow(backBtn))
 	keyboard.ResizeKeyboard = true
 	msg.ReplyMarkup = keyboard
 	_, _ = t.bot.Send(msg)
+}
+
+// getStarsKeyboard возвращает Inline клавиатуру, содержащую 5 кнопок с оценками от 1 до 5.
+// будут отображаться как "⭐" в соответствии с оценкой, а остальные - как "☆".
+func getStarsKeyboard(rating int) tgbotapi.InlineKeyboardMarkup {
+	var row []tgbotapi.InlineKeyboardButton
+
+	for i := 1; i <= 5; i++ {
+		star := "☆"
+		if i <= rating {
+			star = "⭐"
+		}
+		btn := tgbotapi.NewInlineKeyboardButtonData(star, strconv.Itoa(i))
+		row = append(row, btn)
+	}
+
+	return tgbotapi.NewInlineKeyboardMarkup(row)
 }
 
 // showSubmenuReply строит reply‑клавиатуру из дочерних разделов (по 2 в ряд) и кнопку Назад

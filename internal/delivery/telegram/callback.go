@@ -129,6 +129,10 @@ func (t *TGHandler) handleCallback(ctx context.Context, update tgbotapi.Update) 
 
 	}
 
+	if data != "" {
+		t.handleCallbackOnboardingFeedback(update)
+	}
+
 }
 
 func (t *TGHandler) findRequest(ctx context.Context, update tgbotapi.Update, ID int) (*repository.Request, error) {
@@ -153,4 +157,33 @@ func (t *TGHandler) findRequest(ctx context.Context, update tgbotapi.Update, ID 
 	}
 
 	return req, nil
+}
+
+func (t *TGHandler) handleCallbackOnboardingFeedback(update tgbotapi.Update) {
+	if update.CallbackQuery == nil {
+		return
+	}
+
+	rating, err := strconv.Atoi(update.CallbackQuery.Data)
+	if err != nil {
+		logger.Error("Error parsing rating from callback data in Onboarding Feedback", err, "Data:", update.CallbackQuery.Data, "ID:", update.CallbackQuery.From.ID)
+		return
+	}
+
+	edit := tgbotapi.NewEditMessageTextAndMarkup(
+		update.CallbackQuery.Message.Chat.ID,
+		update.CallbackQuery.Message.MessageID,
+		"Ваша оценка: "+strconv.Itoa(rating)+" ⭐",
+		getStarsKeyboard(rating),
+	)
+
+	_, _ = t.bot.Send(edit)
+
+	notifyAdmin := fmt.Sprintf(
+		"Сотрудник %s оценил адаптацию в %d ⭐", update.CallbackQuery.From.UserName, rating,
+	)
+
+	msg := tgbotapi.NewMessage(t.adminChatID, notifyAdmin)
+	_, _ = t.bot.Send(msg)
+
 }
