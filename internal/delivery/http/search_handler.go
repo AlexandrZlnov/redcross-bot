@@ -4,26 +4,11 @@ import (
 	"net/http"
 )
 
-// SearchMenu handles GET /search
-func (h *Handler) SearchMenu(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query().Get("q")
-	if query == "" {
-		respondWithError(w, http.StatusBadRequest, "Search query is required")
-		return
-	}
-
-	results, err := h.searchUseCase.Search(query)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Failed to perform search")
-		return
-	}
-
-	respondWithJSON(w, http.StatusOK, results)
-}
-
 // GetTopQueries handles GET /admin/search-stats/top
-func (h *Handler) GetTopQueries(w http.ResponseWriter, r *http.Request) {
-	stats, err := h.searchUseCase.GetTopQueries()
+func (h *BlockHandler) GetTopQueries(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	stats, err := h.sc.GetTopQueries(ctx)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Failed to get top queries")
 		return
@@ -33,8 +18,10 @@ func (h *Handler) GetTopQueries(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetWorstQueries handles GET /admin/search-stats/worst
-func (h *Handler) GetWorstQueries(w http.ResponseWriter, r *http.Request) {
-	stats, err := h.searchUseCase.GetWorstQueries()
+func (h *BlockHandler) GetWorstQueries(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	stats, err := h.sc.GetWorstQueries(ctx)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Failed to get worst queries")
 		return

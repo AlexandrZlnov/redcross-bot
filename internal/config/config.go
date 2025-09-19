@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -10,7 +11,7 @@ import (
 const (
 	envProd     = "prod"
 	envLocal    = "local"
-	defaultPath = "./internal/config"
+	defaultPath = "./app"
 )
 
 type Config struct {
@@ -20,11 +21,14 @@ type Config struct {
 	Logger   LoggerConfig
 	Cron     CronConfig
 	Audit    AuditConfig
+	Auth     AuthConfig
 }
 
 type ServerConfig struct {
-	Port int    `mapstructure:"port"`
-	Host string `mapstructure:"host"`
+	Port         int    `mapstructure:"port"`
+	Host         string `mapstructure:"host"`
+	FrontendHOST string `mapstructure:"frontend_host"`
+	FrontendPort int    `mapstructure:"frontend_port"`
 }
 
 type PostgresConfig struct {
@@ -57,6 +61,12 @@ type AuditConfig struct {
 	RetentionDays int  `mapstructure:"retention_days"`
 }
 
+type AuthConfig struct {
+	JWTSecret     string        `mapstructure:"jwt_secret"`
+	AccessExpire  time.Duration `mapstructure:"access_expire_min"`
+	RefreshExpire time.Duration `mapstructure:"refresh_expire_hour"`
+}
+
 func LoadConfig() (*Config, error) {
 	env := os.Getenv("APP_MODE")
 	if env == "" {
@@ -82,6 +92,10 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return &config, nil
+}
+
+func (s ServerConfig) FrontendURL() string {
+	return fmt.Sprintf("http://%s:%d", s.FrontendHOST, s.FrontendPort)
 }
 
 func (c *Config) ValidateConfig() error {
@@ -117,6 +131,12 @@ func (c *Config) ValidateConfig() error {
 	}
 	if c.Audit.RetentionDays <= 0 {
 		return fmt.Errorf("invalid audit retention days: %d", c.Audit.RetentionDays)
+	}
+	if c.Auth.JWTSecret == "" {
+		return fmt.Errorf("JWT secret not specified")
+	}
+	if c.Auth.AccessExpire == 0 || c.Auth.RefreshExpire == 0 {
+		return fmt.Errorf("Time durations for tokensnot specified")
 	}
 
 	return nil

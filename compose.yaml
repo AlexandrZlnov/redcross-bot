@@ -1,30 +1,49 @@
-version: "3.8"
-
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: rrc-bot
-    ports:
-      - "8080:8080"
+    build: .
+    container_name: bot
+    command: ["start-bot"]
+    ports: ["8080:8080"]
     environment:
       - APP_MODE=local
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  migrations:
+    build: .
+    container_name: migrations
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/public?sslmode=disable
+    command: [
+      "sh", "-c", 
+      "until pg_isready -h postgres -U postgres; do sleep 1; done && \
+      goose -dir /rrc-bot-app/migrations postgres \"$$DATABASE_URL\" up"
+    ]
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
-      - ./internal/config/config.local.yaml:/app/internal/config/config.local.yaml:ro
+      - ./migrations:/rrc-bot-app/migrations
+
 
   postgres:
     image: postgres:15
-    container_name: postgres
+    container_name: postgres-bot
     restart: always
     ports:
       - "5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: rrc-bot
+      POSTGRES_DB: public
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d public"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     volumes:
       - pgdata:/var/lib/postgresql/data
 

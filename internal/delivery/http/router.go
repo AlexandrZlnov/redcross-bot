@@ -2,117 +2,113 @@ package http
 
 import (
 	"net/http"
-	"strings"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// SetupRouter configures all routes for the application
-func (h *Handler) SetupRouter() http.Handler {
-	mux := http.NewServeMux()
+// SetupRouter configures routes for menu block operations
+func SetupRouter(mux *http.ServeMux, handler *BlockHandler) *http.ServeMux {
 
-	// Menu routes
-	mux.HandleFunc("/admin/messages", func(w http.ResponseWriter, r *http.Request) {
+	// Endpoint для Prometheus метрик
+	mux.Handle("/metrics", promhttp.Handler())
+
+	adminRoutes := map[string]http.HandlerFunc{
+		"/admin/blocks": func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodGet:
+				idStr := r.URL.Query().Get("id")
+				if idStr != "" {
+					handler.GetMenuBlocks(w, r)
+				} else {
+					handler.GetAllMenuBlocks(w, r)
+				}
+			case http.MethodPost:
+				handler.CreateMenuBlock(w, r)
+			case http.MethodPatch:
+				handler.UpdateMenuBlock(w, r)
+			case http.MethodDelete:
+				handler.DeleteMenuBlock(w, r)
+			default:
+				respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			}
+		},
+		"/admin/blocks/search-visibility": func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPatch {
+				handler.UpdateSearchVisibility(w, r)
+			} else {
+				respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			}
+		},
+		"/admin/search-stats/top": func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+				return
+			}
+			handler.GetTopQueries(w, r)
+		},
+		"/admin/search-stats/worst": func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+				return
+			}
+			handler.GetWorstQueries(w, r)
+		},
+	}
+
+	for path, handlerFunc := range adminRoutes {
+		mux.Handle(path,
+			chainMiddleware(handlerFunc,
+				handler.recoveryMiddleware,
+				handler.loggingMiddleware,
+				handler.authMiddleware, // проверка токена
+			),
+		)
+	}
+
+	return mux
+}
+
+func SetupRouterAuth(mux *http.ServeMux, handler *AuthHandler) *http.ServeMux {
+	mux.HandleFunc("/auth/register", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Registry(w, r)
+	})
+
+	mux.HandleFunc("/auth", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Authenticate(w, r)
+	})
+
+	mux.HandleFunc("/auth/logout", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Logout(w, r)
+	})
+
+	mux.HandleFunc("/auth/refresh", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
+			return
+		}
+		handler.Refresh(w, r)
+	})
+
+	mux.HandleFunc("/auth/me", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
 			return
 		}
-		h.GetAdminMessages(w, r)
+
+		handler.Me(w, r)
 	})
 
-	mux.HandleFunc("/admin/menu-blocks", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			h.GetAllMenuBlocks(w, r)
-		case http.MethodPost:
-			h.CreateMenuBlock(w, r)
-		default:
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-		}
-	})
-
-	mux.HandleFunc("/admin/menu-blocks/", func(w http.ResponseWriter, r *http.Request) {
-		parts := strings.Split(r.URL.Path, "/")
-		if len(parts) < 4 {
-			respondWithError(w, http.StatusNotFound, "Not found")
-			return
-		}
-
-		id := parts[3]
-		if id == "" {
-			respondWithError(w, http.StatusBadRequest, "Invalid ID")
-			return
-		}
-
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/search-visibility") && r.Method == http.MethodPatch:
-			h.UpdateSearchVisibility(w, r)
-		case r.Method == http.MethodPatch:
-			h.UpdateMenuBlock(w, r)
-		case r.Method == http.MethodDelete:
-			h.DeleteMenuBlock(w, r)
-		default:
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-		}
-	})
-
-	// Search routes
-	mux.HandleFunc("/search", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-			return
-		}
-		h.SearchMenu(w, r)
-	})
-
-	// Search stats routes
-	mux.HandleFunc("/admin/search-stats/top", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-			return
-		}
-		h.GetTopQueries(w, r)
-	})
-
-	mux.HandleFunc("/admin/search-stats/worst", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-			return
-		}
-		h.GetWorstQueries(w, r)
-	})
-
-	// Registration routes
-	mux.HandleFunc("/admin/registration-requests", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-			return
-		}
-		h.GetRegistrationRequests(w, r)
-	})
-
-	mux.HandleFunc("/admin/registration-requests/", func(w http.ResponseWriter, r *http.Request) {
-		parts := strings.Split(r.URL.Path, "/")
-		if len(parts) < 4 {
-			respondWithError(w, http.StatusNotFound, "Not found")
-			return
-		}
-
-		id := parts[3]
-		if id == "" {
-			respondWithError(w, http.StatusBadRequest, "Invalid ID")
-			return
-		}
-
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/approve") && r.Method == http.MethodPost:
-			h.ApproveRegistration(w, r)
-		case strings.HasSuffix(r.URL.Path, "/decline") && r.Method == http.MethodPost:
-			h.DeclineRegistration(w, r)
-		default:
-			respondWithError(w, http.StatusMethodNotAllowed, "Method not allowed")
-		}
-	})
-
-	// Add middleware
-	handler := h.recoveryMiddleware(h.loggingMiddleware(h.authMiddleware(mux)))
-	return handler
+	return mux
 }
