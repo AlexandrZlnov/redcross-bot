@@ -1,0 +1,78 @@
+services:
+  app:
+    build: .
+    container_name: bot
+    command: ["start-bot"]
+    ports: ["8080:8080"]
+    environment:
+      APP_MODE: ${APP_MODE}
+      POSTGRES_USERNAME: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DBNAME: ${POSTGRES_DBNAME}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+    #volumes:
+    #  - ./.env.local:/rrc-bot-app/.env.local 
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+  
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - app
+
+  migrations:
+    build: .
+    container_name: migrations
+    environment:
+      - DATABASE_URL=postgres://${POSTGRES_USERNAME}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DBNAME}?sslmode=disable
+    command: [
+      "sh", "-c", 
+      "until pg_isready -h postgres -U ${POSTGRES_USERNAME}; do sleep 1; done && \
+      goose -dir /rrc-bot-app/migrations postgres \"$$DATABASE_URL\" up"
+    ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./migrations:/rrc-bot-app/migrations
+
+
+  postgres:
+    image: postgres:15
+    container_name: postgres-bot
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USERNAME}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DBNAME}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME} -d ${POSTGRES_DBNAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    restart: always
+
+volumes:
+  pgdata:

@@ -7,14 +7,13 @@ server:
 postgres:
   host: postgres
   port: 5432
-  user: postgres
-  password: postgres
-  dbname: public
+  user: ${POSTGRES_USERNAME}
+  password: ${POSTGRES_PASSWORD}
+  dbname: ${POSTGRES_DBNAME}
 
 telegram:
-  bot_token: #token
-  webhook_url: https://your-domain.com/telegram/webhook
-  admin_chat_id: #chat_id
+  bot_token: ${TELEGRAM_BOT_TOKEN}
+  admin_chat_id: ${TELEGRAM_ADMIN_CHAT_ID} 
 
 logger:
   level: debug
@@ -29,7 +28,7 @@ audit:
   enabled: true
   retention_days: 30
 
-auth:
-  jwt_secret: "secret_key"
-  access_expire_min: "30m"
-  refresh_expire_hour: "240h"
+auth: 
+    jwt_secret: ${AUTH_JWT_SECRET}
+    access_expire_min: "30m"
+    refresh_expire_hour: "240h"

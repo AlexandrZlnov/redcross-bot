@@ -1,0 +1,54 @@
+# Игнорируем ненужные файлы для Docker образа
+
+# Системные файлы
+.git/
+.gitignore
+.DS_Store
+.dockerignore
+.docker/
+
+# Файлы окружения (безопасность!)
+.env*
+!.env.example
+
+# Логи и временные файлы
+logs/
+tmp/
+*.log
+
+# Тесты и документация
+test/
+tests/
+docs/
+coverage/
+
+# IDE и редакторы
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Go специфичные
+vendor/
+# go.sum
+# go.mod~ 
+
+# Бинарники и собранные файлы
+bin/
+dist/
+build/
+*.exe
+*.bin
+
+# Конфиги для разработки
+docker-compose*.yml
+docker-compose*.yaml
+compose*.yml
+compose*.yaml
+
+# Прочие
+*.db
+*.sqlite
+*.tar
+*.gz
+*.zip

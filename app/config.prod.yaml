@@ -1,18 +1,19 @@
 server:
   port: 8080
   host: 0.0.0.0
+  frontend_host: localhost
+  frontend_port: 5173
 
 postgres:
-  host: localhost
+  host: postgres
   port: 5432
-  user: postgres
-  password: postgres
-  dbname: postgres
+  user: ${POSTGRES_USERNAME}
+  password: ${POSTGRES_PASSWORD}
+  dbname: public
 
 telegram:
-  bot_token: 1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZ
-  webhook_url: https://your-domain.com/telegram/webhook
-  admin_chat_id: 437958979
+  bot_token: ${TELEGRAM_BOT_TOKEN}
+  admin_chat_id: ${TELEGRAM_ADMIN_CHAT_ID}
 
 logger:
   level: debug
@@ -28,6 +29,9 @@ audit:
   retention_days: 30
 
 auth:
-  jwt_secret: "secret_key"
-  access_expire_min: 30
-  refresh_expire_hour: 240
+  jwt_secret: ${AUTH_JWT_SECRET}
+  access_expire_min: "30m"
+  refresh_expire_hour: "240h"
+
+  memcache:
+  addr: "memcached:11211" # Использовать "memcached:11211", если приложение запускается внутри Docker-контейнера. И "127.0.0.1:11211" если запускается локально.

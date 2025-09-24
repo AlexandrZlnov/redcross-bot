@@ -3,8 +3,11 @@ package config
 import (
 	"fmt"
 	"os"
+	"rrc-bot/internal/logger"
+	"strings"
 	"time"
 
+	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
 
@@ -73,16 +76,29 @@ func LoadConfig() (*Config, error) {
 		env = envLocal
 	}
 
+	if env == envLocal {
+		if err := godotenv.Load(".env.local"); err != nil {
+			logger.Warn("Не удалось загрузить .env.local, продолжаем с окружением", err)
+		}
+	}
+
 	cfgName := "config.local"
 	if env == envProd {
 		cfgName = "config.prod"
 	}
 
-	viper.SetConfigName(cfgName)
-	viper.AddConfigPath(defaultPath)
+	readConfig, err := os.ReadFile(defaultPath + "/" + cfgName + ".yaml") // прочитали конфиг из файла в []byte
+	if err != nil {
+		return nil, fmt.Errorf("cannot read config file: %w", err)
+	}
+
+	envConfig := os.ExpandEnv(string(readConfig)) // подставили значния переменных окружения на место плейсхолдеров
+
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_")) // на случай если в конфиге не указаны плейсхолдеры переменная будет запрошена в окружении в таком фотмате AUTH.JWT_SECRET
+	viper.AutomaticEnv()
 	viper.SetConfigType("yaml")
 
-	if err := viper.ReadInConfig(); err != nil {
+	if err := viper.ReadConfig(strings.NewReader(envConfig)); err != nil { // аргументом приходит строка с подставленными перемыенными окружения
 		return nil, fmt.Errorf("error reading config file: %w", err)
 	}
 
@@ -116,9 +132,6 @@ func (c *Config) ValidateConfig() error {
 	}
 	if c.Telegram.BotToken == "" {
 		return fmt.Errorf("telegram bot token not specified")
-	}
-	if c.Telegram.WebhookURL == "" {
-		return fmt.Errorf("telegram webhook URL not specified")
 	}
 	if c.Telegram.AdminChatID <= 0 {
 		return fmt.Errorf("invalid admin chat ID: %d", c.Telegram.AdminChatID)

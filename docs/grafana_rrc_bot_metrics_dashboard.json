@@ -1,0 +1,109 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "gnetId": null,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Total Updates",
+      "targets": [
+        {
+          "expr": "sum(telegram_updates_total)",
+          "legendFormat": "updates",
+          "refId": "A"
+        }
+      ],
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 }
+    },
+    {
+      "type": "stat",
+      "title": "Update Errors",
+      "targets": [
+        {
+          "expr": "sum(telegram_update_errors_total)",
+          "legendFormat": "errors",
+          "refId": "B"
+        }
+      ],
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 }
+    },
+    {
+      "type": "graph",
+      "title": "Updates by Type",
+      "targets": [
+        {
+          "expr": "sum by (type) (rate(telegram_updates_total[5m]))",
+          "legendFormat": "{{type}}",
+          "refId": "C"
+        }
+      ],
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 6 }
+    },
+    {
+      "type": "graph",
+      "title": "Update Duration",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(telegram_update_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95 duration",
+          "refId": "D"
+        }
+      ],
+      "gridPos": { "x": 0, "y": 10, "w": 12, "h": 6 }
+    },
+    {
+      "type": "graph",
+      "title": "Commands Executed",
+      "targets": [
+        {
+          "expr": "sum by (command) (rate(telegram_commands_total[5m]))",
+          "legendFormat": "{{command}}",
+          "refId": "E"
+        }
+      ],
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 6 }
+    },
+    {
+      "type": "graph",
+      "title": "Buttons Clicked",
+      "targets": [
+        {
+          "expr": "sum by (button) (rate(telegram_buttons_total[5m]))",
+          "legendFormat": "{{button}}",
+          "refId": "F"
+        }
+      ],
+      "gridPos": { "x": 0, "y": 22, "w": 12, "h": 6 }
+    }
+  ],
+  "schemaVersion": 27,
+  "style": "dark",
+  "tags": ["telegram", "bot", "prometheus"],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Telegram Bot Metrics",
+  "uid": "telegram-bot-metrics",
+  "version": 1
+}

@@ -1,0 +1,12 @@
+# Игнорируем ненужные файлы для Docker образа frontend
+
+# библиотеки и зависимости
+node_modules/
+
+# IDE и редакторы
+.idea/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

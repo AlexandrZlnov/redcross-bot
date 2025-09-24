@@ -8,3 +8,7 @@ frontend/*.local.env
 frontend/coverage/
 frontend/.eslintcache
 frontend/.idea/
+
+# Правила для переменных окружения
+.env.local
+.env.prod
