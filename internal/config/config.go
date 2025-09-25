@@ -25,6 +25,7 @@ type Config struct {
 	Cron     CronConfig
 	Audit    AuditConfig
 	Auth     AuthConfig
+	Memcache MemcacheConfig
 }
 
 type ServerConfig struct {
@@ -68,6 +69,10 @@ type AuthConfig struct {
 	JWTSecret     string        `mapstructure:"jwt_secret"`
 	AccessExpire  time.Duration `mapstructure:"access_expire_min"`
 	RefreshExpire time.Duration `mapstructure:"refresh_expire_hour"`
+}
+
+type MemcacheConfig struct {
+	Addr string `mapstructure:"addr"`
 }
 
 func LoadConfig() (*Config, error) {
@@ -150,6 +155,10 @@ func (c *Config) ValidateConfig() error {
 	}
 	if c.Auth.AccessExpire == 0 || c.Auth.RefreshExpire == 0 {
 		return fmt.Errorf("Time durations for tokensnot specified")
+	}
+
+	if c.Memcache.Addr == "" {
+		return fmt.Errorf("memcache address not specified")
 	}
 
 	return nil

@@ -29,7 +29,9 @@ import (
 	userrepo "rrc-bot/internal/user/repository"
 	userusecase "rrc-bot/internal/user/usecase"
 
+	"github.com/bradfitz/gomemcache/memcache"
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"rrc-bot/internal/limiter"
 )
 
 func main() {
@@ -45,6 +47,11 @@ func main() {
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+
+	mc := memcache.New(cfg.Memcache.Addr)
+	limiter := limiter.NewRateLimiter(mc, 10, time.Minute)
+
+	log.Println("Memcache addr:", cfg.Memcache.Addr)
 
 	db, err := menurepo.InitPg(ctx, cfg)
 	if err != nil {
@@ -70,7 +77,7 @@ func main() {
 	feedbackRepo := feedbackrepo.NewFeedbackRepo(db)
 	feedbackHandler := feedbackhandler.NewFeedbackHandler(feedbackRepo, bot, cfg.Telegram.AdminChatID)
 
-	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot, feedbackHandler)
+	tgHandler := tghandler.NewTelegramHandler(regUseCase, searchServ, menuUsecase, bot, feedbackHandler, limiter)
 
 	// feedback wiring
 	tgHandler = tgHandler.WithAdminChatID(cfg.Telegram.AdminChatID).WithFeedbackRepo(feedbackRepo)

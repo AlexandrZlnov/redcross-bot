@@ -11,6 +11,8 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
+      memcached:
+        condition: service_started
 
   migrations:
     build: .
@@ -55,6 +57,12 @@ services:
     ports:
       - "9090:9090"
     restart: always
-
+  
+  memcached:
+    image: memcached:latest
+    container_name: memcached
+    ports:
+      - "11211:11211"
+    
 volumes:
   pgdata:

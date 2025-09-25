@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"rrc-bot/internal/feedback/handler"
+	"rrc-bot/internal/limiter"
 	"rrc-bot/internal/menu/domain"
 	"strings"
 	"sync"
@@ -24,6 +25,7 @@ type TGHandler struct {
 	menuUseCase     domain.BlockUseCase
 	bot             *tgbotapi.BotAPI
 	feedbackHandler *handler.FeedbackHandler
+	limiter         *limiter.RateLimiter
 
 	userState map[int64]UserState
 	mu        sync.Mutex
@@ -38,12 +40,13 @@ func NewTelegramHandler(
 	menuUseCase domain.BlockUseCase,
 	bot *tgbotapi.BotAPI,
 	feedbackHandler *handler.FeedbackHandler, // добавляем параметр
-) *TGHandler {
+	limiter *limiter.RateLimiter) *TGHandler {
 	return &TGHandler{
 		userUseCase:     userUseCase,
 		searchUseCase:   searchUseCase,
 		menuUseCase:     menuUseCase,
 		bot:             bot,
+		limiter:         limiter,
 		userState:       make(map[int64]UserState),
 		mu:              sync.Mutex{},
 		feedbackHandler: feedbackHandler, // сохраняем обработчик
@@ -76,7 +79,17 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 		return
 	}
 
-	logger.Debug("Received update from Telegram ID", "ID", fromId)
+	// Проверка лимита запросов
+	allowed, err := t.limiter.Allow(*fromId)
+	if err != nil {
+		logger.Error("Rate limiter error", err)
+		return
+	}
+	if !allowed {
+		msg := tgbotapi.NewMessage(*fromId, "Слишком много запросов. Попробуйте через минуту.")
+		t.bot.Send(msg)
+		return
+	}
 
 	// check callback
 	if update.CallbackQuery != nil {
