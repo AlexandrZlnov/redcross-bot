@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/models"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -77,6 +78,12 @@ const (
 	queryMenuBlockСontentByID = `SELECT content FROM menu_sections WHERE id = $1`
 
 	deleteMenuBlockQuery = `DELETE FROM menu_sections WHERE id = $1`
+
+	getOrCreateTagQuery = `INSERT INTO tags (name) VALUES ($1) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`
+
+	insertSectionTagQuery = `INSERT INTO menu_section_tags (section_id, tag_id) VALUES ($1, $2)`
+
+	deleteTagsBySectionQuery = `DELETE FROM menu_section_tags WHERE section_id = $1`
 )
 
 // GetAll retrieves all menu blocks
@@ -146,13 +153,51 @@ func (r *PostgresMenuBlockRepository) Create(ctx context.Context, block *models.
 // Update modifies an existing menu block
 func (r *PostgresMenuBlockRepository) Update(ctx context.Context, block *models.MenuBlock) (*models.MenuBlock, error) {
 	err := r.executeInTransaction(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, updateMenuBlockQuery,
-			block.ID, block.ParentID, block.Title, block.Description, block.Content, block.Link, block.IsSearchable)
-		return err
+
+		if _, err := tx.ExecContext(ctx, updateMenuBlockQuery,
+			block.ID, block.ParentID, block.Title, block.Description, block.Content, block.Link, block.IsSearchable,
+		); err != nil {
+			logger.Error("Failed to update menu block", err)
+			return err
+		}
+
+		if block.Tags == nil {
+			return nil
+		}
+
+		if _, err := tx.ExecContext(ctx, deleteTagsBySectionQuery, block.ID); err != nil {
+			logger.Error("Failed to delete existing tags for menu block", err)
+			return err
+		}
+
+		uniq := make(map[string]struct{}, len(block.Tags))
+		for _, raw := range block.Tags {
+			name := strings.TrimSpace(raw)
+			if name == "" {
+				continue
+			}
+			if _, ok := uniq[name]; ok {
+				continue
+			}
+			uniq[name] = struct{}{}
+
+			var tagID int
+			if err := tx.QueryRowContext(ctx, getOrCreateTagQuery, name).Scan(&tagID); err != nil {
+				logger.Error("Failed to insert or retrieve tag", err)
+				return err
+			}
+
+			if _, err := tx.ExecContext(ctx, insertSectionTagQuery, block.ID, tagID); err != nil {
+				logger.Error("Failed to associate tag with menu block", err)
+				return err
+			}
+		}
+
+		return nil
 	})
 
 	if err != nil {
-		logger.Error("Update transaction failed", err)
+		logger.Error("Transaction failed while updating menu block", err)
 		return nil, err
 	}
 
