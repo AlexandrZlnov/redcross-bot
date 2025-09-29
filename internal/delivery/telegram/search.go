@@ -95,7 +95,32 @@ func (t *TGHandler) handleSearchMessage(ctx context.Context, update tgbotapi.Upd
 		return
 	}
 
+	t.sendMenuInlineAfterSearch(ctx, update.Message.Chat.ID, searchResults)
+
 	return
+}
+
+func (t *TGHandler) sendMenuInlineAfterSearch(ctx context.Context, chatID int64, searchResults []*domain.MenuItem) {
+	if len(searchResults) != 0 {
+		kb, err := t.buildFoundMenuInlineKeyboard(ctx, searchResults)
+		if err != nil || len(kb.InlineKeyboard) == 0 {
+			return
+		}
+
+		msg := tgbotapi.NewMessage(chatID, "Быстрый переход по найденым разделам меню:")
+		msg.ReplyMarkup = kb
+		t.bot.Send(msg)
+		return
+	}
+
+	kb, err := t.buildTopMenuInlineKeyboard(ctx)
+	if err != nil || len(kb.InlineKeyboard) == 0 {
+		return
+	}
+
+	msg := tgbotapi.NewMessage(chatID, "Быстрый переход по основным разделам меню:")
+	msg.ReplyMarkup = kb
+	t.bot.Send(msg)
 }
 
 func formatSearchResults(results []*domain.MenuItem) string {

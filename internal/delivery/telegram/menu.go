@@ -2,14 +2,17 @@ package telegram
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
+	auditDomain "rrc-bot/internal/audit/domain"
 	"rrc-bot/internal/logger"
 	"rrc-bot/internal/menu/domain"
 	"rrc-bot/internal/user/repository"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"github.com/google/uuid"
 )
 
 func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
@@ -44,11 +47,6 @@ func (t *TGHandler) handleMenu(ctx context.Context, update tgbotapi.Update) {
 		t.bot.Send(msg)
 
 		return
-	}
-
-	var topBlocksTitles []string
-	for _, blocks := range topBlocks {
-		topBlocksTitles = append(topBlocksTitles, *blocks.Title)
 	}
 
 	if len(topBlocks) == 0 {
@@ -226,4 +224,87 @@ func (t *TGHandler) isMenuSection(text string) bool {
 		}
 	}
 	return false
+}
+
+func (t *TGHandler) buildTopMenuInlineKeyboard(ctx context.Context) (tgbotapi.InlineKeyboardMarkup, error) {
+	blocks, err := t.menuUseCase.GetTopLevel(ctx)
+	if err != nil || len(blocks) == 0 {
+		return tgbotapi.InlineKeyboardMarkup{}, err
+	}
+
+	var rows [][]tgbotapi.InlineKeyboardButton
+	var row []tgbotapi.InlineKeyboardButton
+
+	for _, b := range blocks {
+		if b == nil || b.Title == nil {
+			continue
+		}
+		title := *b.Title
+		cb := fmt.Sprintf("%s%s%s", menuBlockPrefix, splitter, b.ID.String())
+		btn := tgbotapi.NewInlineKeyboardButtonData(title, cb)
+
+		row = append(row, btn)
+		if len(row) == 2 {
+			rows = append(rows, row)
+			row = nil
+		}
+	}
+	if len(row) > 0 {
+		rows = append(rows, row)
+	}
+
+	return tgbotapi.NewInlineKeyboardMarkup(rows...), nil
+}
+
+// showBlockByID — единая точка показа либо подменю, либо контента по ID блока.
+func (t *TGHandler) showBlockByID(ctx context.Context, chatID int64, id uuid.UUID) {
+	// Пробуем получить детей: если есть — показываем подменю.
+	children, err := t.menuUseCase.Get(ctx, id)
+	if err == nil && len(children) > 0 {
+		t.showSubmenuReply(chatID, children)
+		return
+	}
+
+	// Детей нет — показываем контент.
+	content, err := t.menuUseCase.GetBlockContent(ctx, id)
+	if err != nil || content == "" {
+		msg := tgbotapi.NewMessage(chatID, "Контент раздела временно недоступен")
+		t.bot.Send(msg)
+		return
+	}
+	msg := tgbotapi.NewMessage(chatID, content)
+	t.bot.Send(msg)
+}
+
+func (t *TGHandler) buildFoundMenuInlineKeyboard(ctx context.Context, searchResults []*auditDomain.MenuItem) (tgbotapi.InlineKeyboardMarkup, error) {
+	var rows [][]tgbotapi.InlineKeyboardButton
+	var row []tgbotapi.InlineKeyboardButton
+
+	for _, searchResult := range searchResults {
+
+		searchResultUUID, err := uuid.Parse(searchResult.ID)
+		if err != nil {
+			logger.Error("Invalid UUID:", err)
+		}
+
+		block, err := t.menuUseCase.GetBlockByID(ctx, searchResultUUID)
+		if err != nil || len(*block.Title) == 0 {
+			return tgbotapi.InlineKeyboardMarkup{}, err
+		}
+
+		title := *block.Title
+		cb := fmt.Sprintf("%s%s%s", menuBlockPrefix, splitter, block.ID.String())
+		btn := tgbotapi.NewInlineKeyboardButtonData(title, cb)
+
+		row = append(row, btn)
+		if len(row) == 2 {
+			rows = append(rows, row)
+			row = nil
+		}
+	}
+	if len(row) > 0 {
+		rows = append(rows, row)
+	}
+
+	return tgbotapi.NewInlineKeyboardMarkup(rows...), nil
 }

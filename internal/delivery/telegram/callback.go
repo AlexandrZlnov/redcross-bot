@@ -11,10 +11,12 @@ import (
 	"rrc-bot/internal/user/repository"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"github.com/google/uuid"
 )
 
 const (
-	splitter = "/"
+	splitter        = "/"
+	menuBlockPrefix = "menu"
 
 	ApproveErrMessage = "Произошла ошибка при одобрении запроса. Пожалуйста, попробуйте позже."
 	DeclineErrMessage = "Произошла ошибка при отклонении запроса. Пожалуйста, попробуйте позже."
@@ -186,4 +188,43 @@ func (t *TGHandler) handleCallbackOnboardingFeedback(update tgbotapi.Update) {
 	msg := tgbotapi.NewMessage(t.adminChatID, notifyAdmin)
 	_, _ = t.bot.Send(msg)
 
+}
+
+func (t *TGHandler) handleMenuButtonCallback(ctx context.Context, update tgbotapi.Update) {
+	data := update.CallbackQuery.Data
+
+	// погасим «часики»
+	_, _ = t.bot.Request(tgbotapi.NewCallback(update.CallbackQuery.ID, ""))
+
+	idStr := strings.TrimPrefix(data, menuBlockPrefix+splitter)
+	uid, err := uuid.Parse(idStr)
+	if err != nil {
+		logger.Error("Invalid menu block UUID in callback", err, "data", data)
+		if _, sendErr := t.bot.Send(tgbotapi.NewMessage(
+			update.CallbackQuery.Message.Chat.ID,
+			"Некорректный идентификатор раздела",
+		)); sendErr != nil {
+			logger.Error("Error sending invalid section message", sendErr)
+		}
+		return
+	}
+
+	// Показать раздел (подменю или контент)
+	t.showBlockByID(ctx, update.CallbackQuery.Message.Chat.ID, uid)
+}
+
+func (t *TGHandler) HandleCallback(ctx context.Context, update tgbotapi.Update) {
+	if update.CallbackQuery == nil {
+		return
+	}
+	data := update.CallbackQuery.Data
+
+	// 1) наши inline-кнопки меню идут отдельным путём
+	if strings.HasPrefix(data, menuBlockPrefix+splitter) {
+		t.handleMenuButtonCallback(ctx, update)
+		return
+	}
+
+	// 2) всё остальное (approve/decline) обрабатывает твоя СТАРАЯ handleCallback
+	t.handleCallback(ctx, update)
 }

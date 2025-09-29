@@ -86,6 +86,12 @@ func (m *MenuBlockMapper) ToHTTPMenuBlockList(domainBlocks []*models.MenuBlock) 
 	return httpBlocks
 }
 
+func (m *MenuBlockMapper) ToHTTPMenuBlockSingle(domainBlock *models.MenuBlock) *domain.Block {
+	httpBlock := m.ToHTTPMenuBlock(domainBlock)
+
+	return httpBlock
+}
+
 // ToDomainMenuBlockList converts slice of HTTP MenuBlocks to domain MenuBlocks
 func (m *MenuBlockMapper) ToDomainMenuBlockList(httpBlocks []domain.Block) []*models.MenuBlock {
 	domainBlocks := make([]*models.MenuBlock, len(httpBlocks))

@@ -93,3 +93,12 @@ func (uc *menuBlockUseCase) GetBlockContent(ctx context.Context, blockID uuid.UU
 func (uc *menuBlockUseCase) DeleteMenuBlock(ctx context.Context, id uuid.UUID) error {
 	return uc.repo.DeleteMenuBlock(ctx, id)
 }
+
+func (uc *menuBlockUseCase) GetBlockByID(ctx context.Context, id uuid.UUID) (*domain.Block, error) {
+	block, err := uc.repo.GetBlockByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("blockUseCase.GetBlockContent: %w", err)
+	}
+	menuBlock := uc.mapper.ToHTTPMenuBlockSingle(block)
+	return menuBlock, nil
+}

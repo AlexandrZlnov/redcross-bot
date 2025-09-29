@@ -95,7 +95,7 @@ func (t *TGHandler) HandleUpdate(ctx context.Context, update tgbotapi.Update) {
 	if update.CallbackQuery != nil {
 		logger.Debug("CallbackQuery received from Telegram ID", "ID", update.CallbackQuery.From.ID)
 
-		t.handleCallback(ctx, update)
+		t.HandleCallback(ctx, update)
 
 		return
 	}

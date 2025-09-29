@@ -84,6 +84,25 @@ const (
 	insertSectionTagQuery = `INSERT INTO menu_section_tags (section_id, tag_id) VALUES ($1, $2)`
 
 	deleteTagsBySectionQuery = `DELETE FROM menu_section_tags WHERE section_id = $1`
+
+	queryGetMenuBlocksByID = `
+	SELECT 
+        ms.id, 
+        ms.parent_id, 
+        ms.title, 
+        ms.description,
+        ms.content, 
+		ms.link,
+        ms.is_searchable, 
+        ms.created_at, 
+        ms.updated_at,
+        ARRAY_AGG(t.name) FILTER (WHERE t.name IS NOT NULL) as tags
+    FROM menu_sections ms
+    LEFT JOIN menu_section_tags mst ON ms.id = mst.section_id
+    LEFT JOIN tags t ON mst.tag_id = t.id
+	WHERE ms.id = $1
+    GROUP BY ms.id, ms.parent_id, ms.title, ms.description, ms.content, ms.link, ms.is_searchable, ms.created_at, ms.updated_at
+    `
 )
 
 // GetAll retrieves all menu blocks
@@ -277,4 +296,30 @@ func (r *PostgresMenuBlockRepository) DeleteMenuBlock(ctx context.Context, id uu
 	_, err := r.db.ExecContext(ctx, deleteMenuBlockQuery, id)
 
 	return err
+}
+
+func (r *PostgresMenuBlockRepository) GetBlockByID(ctx context.Context, blockID uuid.UUID) (*models.MenuBlock, error) {
+	block := &models.MenuBlock{}
+	err := r.db.QueryRowContext(
+		ctx,
+		queryGetMenuBlocksByID,
+		blockID,
+	).Scan(
+		&block.ID,
+		&block.ParentID,
+		&block.Title,
+		&block.Description,
+		&block.Content,
+		&block.Link,
+		&block.IsSearchable,
+		&block.CreatedAt,
+		&block.UpdatedAt,
+		&block.Tags)
+
+	if err != nil {
+		logger.Error("failed to get menu block", err)
+		return nil, err
+	}
+
+	return block, nil
 }

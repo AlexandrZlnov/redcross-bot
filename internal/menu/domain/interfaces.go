@@ -21,6 +21,8 @@ type BlockRepository interface {
 	GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error)
 
 	DeleteMenuBlock(ctx context.Context, id uuid.UUID) error
+
+	GetBlockByID(ctx context.Context, ID uuid.UUID) (*models.MenuBlock, error)
 }
 
 // BlockUseCase определяет бизнес-логику
@@ -36,4 +38,6 @@ type BlockUseCase interface {
 	GetBlockContent(ctx context.Context, blockID uuid.UUID) (string, error)
 
 	DeleteMenuBlock(ctx context.Context, id uuid.UUID) error
+
+	GetBlockByID(ctx context.Context, ID uuid.UUID) (*Block, error)
 }
