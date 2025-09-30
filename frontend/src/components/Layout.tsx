@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 type Props = {
   children: ReactNode;
@@ -7,6 +7,7 @@ type Props = {
 
 export default function Layout({ children }: Props) {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const navItems = [
     { path: '/', label: 'Главная', icon: '🏠' },
@@ -15,6 +16,30 @@ export default function Layout({ children }: Props) {
     { path: '/users', label: 'Пользователи', icon: '👥' },
     { path: '/search-stats', label: 'Статистика', icon: '📊' },
   ];
+
+  // Функция для выхода
+  const handleLogout = async () => {
+    if (!window.confirm('Вы уверены, что хотите выйти?')) {
+      return;
+    }
+    
+    try {
+      const response = await fetch('/auth/logout', {
+        method: 'POST',
+        credentials: 'include'
+      });
+
+      if (response.ok) {
+        navigate('/login');
+      } else {
+        console.error('Ошибка при выходе:', response.status);
+        navigate('/login');
+      }
+    } catch (error) {
+      console.error('Ошибка при выходе:', error);
+      navigate('/login');
+    }
+  };
 
   return (
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'Montserrat, sans-serif' }}>
@@ -65,6 +90,7 @@ export default function Layout({ children }: Props) {
             Панель администратора
           </h1>
           <button
+            onClick={handleLogout} // Добавлен обработчик
             style={{
               background: '#E1081A',
               color: '#fff',
