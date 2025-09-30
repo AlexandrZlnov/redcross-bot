@@ -18,6 +18,7 @@ type BlockWithContent = Block & {
   order_index?: number | null;
   tags?: string[];
   delete?: boolean;
+  tagsInput?: string;
 };
 
 type SortKey = 'title' | 'created_at' | 'is_searchable';
@@ -125,6 +126,7 @@ export default function MenuBlocksPage() {
       content: row.content,
       link: row.link,
       is_searchable: row.is_searchable,
+      parent_id: row.parent_id,
       tags: row.tags || [],
       delete: false,
     });
@@ -135,12 +137,17 @@ export default function MenuBlocksPage() {
 
   const handleTagsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
+    // Сохраняем сырое значение с запятыми для поля ввода
+    setDraft(prev => ({ ...prev, tagsInput: value }));
+    
+    // Одновременно обновляем массив тегов (без последнего незавершенного тега)
     const tagsArray = value.split(',').map(tag => tag.trim()).filter(tag => tag !== '');
     setDraft(prev => ({ ...prev, tags: tagsArray }));
   };
 
   const getTagsDisplayValue = () => {
-    return draft.tags?.join(', ') || '';
+    // Используем tagsInput если есть, иначе формируем из tags
+    return draft.tagsInput !== undefined ? draft.tagsInput : (draft.tags?.join(', ') || '');
   };
 
   const saveRow = async () => {
@@ -158,6 +165,7 @@ export default function MenuBlocksPage() {
           link: draft.link ?? '',
           tags: draft.tags || [],
           is_searchable: !!draft.is_searchable,
+          parent_id: draft.parent_id,
         };
         await updateBlock(editingId, payload);
       }
