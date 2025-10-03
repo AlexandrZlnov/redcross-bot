@@ -23,6 +23,7 @@ func (m *MenuBlockMapper) ToHTTPMenuBlock(domainBlock *models.MenuBlock) *domain
 		ID:           domainBlock.ID,
 		Title:        domainBlock.Title,
 		Content:      domainBlock.Content,
+		Description:  domainBlock.Description,
 		ParentID:     domainBlock.ParentID,
 		Tags:         domainBlock.Tags,
 		IsSearchable: domainBlock.IsSearchable,
@@ -37,6 +38,7 @@ func (m *MenuBlockMapper) ToDomainMenuBlock(httpBlock domain.Block) *models.Menu
 		ID:           httpBlock.ID,
 		Title:        httpBlock.Title,
 		Content:      httpBlock.Content,
+		Description:  httpBlock.Description,
 		ParentID:     httpBlock.ParentID,
 		Tags:         httpBlock.Tags,
 		IsSearchable: httpBlock.IsSearchable,
@@ -51,6 +53,7 @@ func (m *MenuBlockMapper) BlockCreateToDomain(httpCreate domain.BlockCreate) *mo
 	return &models.MenuBlock{
 		Title:        &httpCreate.Title,
 		Content:      &httpCreate.Content,
+		Description:  &httpCreate.Description,
 		ParentID:     httpCreate.ParentID,
 		Tags:         httpCreate.Tags,
 		IsSearchable: httpCreate.IsSearchable,
@@ -62,11 +65,13 @@ func (m *MenuBlockMapper) BlockCreateToDomain(httpCreate domain.BlockCreate) *mo
 // BlockUpdateToDomain converts HTTP BlockUpdate to domain MenuBlock
 func (m *MenuBlockMapper) BlockUpdateToDomain(id uuid.UUID, httpUpdate domain.BlockUpdate) *models.MenuBlock {
 	block := &models.MenuBlock{
-		ID:        id,
-		Title:     &httpUpdate.Title,
-		Content:   &httpUpdate.Content,
-		Tags:      httpUpdate.Tags,
-		UpdatedAt: time.Now(),
+		ID:          id,
+		Title:       &httpUpdate.Title,
+		Description: &httpUpdate.Description,
+		Content:     &httpUpdate.Content,
+		ParentID:    httpUpdate.ParentID,
+		Tags:        httpUpdate.Tags,
+		UpdatedAt:   time.Now(),
 	}
 
 	if httpUpdate.IsSearchable != nil {
