@@ -1,102 +1,122 @@
 package repository
 
 import (
+	"context"
 	"regexp"
 	"testing"
 	"time"
 
-	"rrc-bot/internal/config"
-	"rrc-bot/internal/user/domain"
-
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestCreateEmployee(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
 
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
+	repo := NewEmployeeRepositoryPostgres(db)
+	ctx := context.Background()
 
-	employee := &domain.Employee{TGName: "test", TGID: 123, IsBlocked: false}
-	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO employees (tg_name, tg_id, created_at, is_blocked) VALUES ($1, $2, NOW(), $3)")).
+	employee := &Employee{TGName: "test", TGID: 123, IsBlocked: false}
+
+	mock.ExpectExec(regexp.QuoteMeta(
+		"INSERT INTO employee (tg_name, tg_id, is_blocked) VALUES ($1, $2, $3)")).
 		WithArgs(employee.TGName, employee.TGID, employee.IsBlocked).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
-	err := repo.CreateEmployee(employee)
+	err = repo.Create(ctx, employee)
 	assert.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
 func TestCreateEmployeeRequest(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
 
-	employee := &domain.Employee{ID: 1}
-	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO employee_requests (employee_id, request_info, created_at, status) VALUES ($1, $2, NOW(), $3)")).
-		WithArgs(employee.ID, "Request Info", "Pending").
+	repo := NewEmployeeRepositoryPostgres(db)
+	ctx := context.Background()
+
+	req := &Request{TGID: 123, TGName: "test", RequestInfo: "Request Info"}
+
+	mock.ExpectExec(regexp.QuoteMeta(
+		"INSERT INTO employee_requests (tg_id, tg_name, request_info) VALUES ($1, $2, $3)")).
+		WithArgs(req.TGID, req.TGName, req.RequestInfo).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 
-	err := repo.CreateEmployeeRequest(employee)
+	err = repo.CreateRequest(ctx, req)
 	assert.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestGetEmployeeRequestByID(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+func TestFindRequest(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
+
+	repo := NewEmployeeRepositoryPostgres(db)
+	ctx := context.Background()
 
 	now := time.Now()
-	rows := sqlmock.NewRows([]string{"id", "employee_id", "created_at", "status"}).
-		AddRow(1, 2, now, "Pending")
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, employee_id, created_at, status FROM employee_requests WHERE employee_id = $1")).
-		WithArgs(int64(2)).WillReturnRows(rows)
+	rows := sqlmock.NewRows([]string{"id", "tg_id", "tg_name", "request_info", "status", "created_at", "updated_at"}).
+		AddRow(1, 123, "test", "Request Info", "Pending", now, now)
 
-	req, err := repo.GetEmployeeRequestByID(2)
+	mock.ExpectQuery(regexp.QuoteMeta(
+		"SELECT id, tg_id, tg_name, request_info, status, created_at, updated_at FROM employee_requests WHERE tg_id = $1")).
+		WithArgs(int64(123)).
+		WillReturnRows(rows)
+
+	req, err := repo.FindRequest(ctx, 123)
 	assert.NoError(t, err)
 	assert.NotNil(t, req)
-	assert.Equal(t, int64(2), req.EmployeeID)
+	assert.Equal(t, int64(123), req.TGID)
 	assert.Equal(t, "Pending", req.Status)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
 func TestGetPendingRequests(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
+
+	repo := NewEmployeeRepositoryPostgres(db)
 
 	now := time.Now()
-	rows := sqlmock.NewRows([]string{"id", "employee_id", "created_at", "status"}).
-		AddRow(1, 2, now, "Pending").
-		AddRow(2, 3, now, "Pending")
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, employee_id, created_at, status FROM employee_requests WHERE status = 'Pending' LIMIT $1")).
-		WithArgs(10).WillReturnRows(rows)
+	rows := sqlmock.NewRows([]string{"id", "tg_id", "tg_name", "request_info", "status", "created_at", "updated_at"}).
+		AddRow(1, 123, "test", "Req1", "Pending", now, now).
+		AddRow(2, 456, "test2", "Req2", "Pending", now, now)
 
-	requests, err := repo.GetPendingRequests(10)
+	mock.ExpectQuery(regexp.QuoteMeta(
+		"SELECT id, tg_id, tg_name, request_info, status, created_at, updated_at FROM employee_requests WHERE status = 'Pending' LIMIT $1")).
+		WithArgs(10).
+		WillReturnRows(rows)
+
+	reqs, err := repo.GetPendingRequests(10)
 	assert.NoError(t, err)
-	assert.Len(t, requests, 2)
+	assert.Len(t, reqs, 2)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestGetEmployeeByTGID(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+func TestGetByTGID(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
+
+	repo := NewEmployeeRepositoryPostgres(db)
+	ctx := context.Background()
 
 	now := time.Now()
-	rows := sqlmock.NewRows([]string{"id", "tg_name", "tg_id", "created_at", "is_blocked"}).
-		AddRow(1, "test", 123, now, false)
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = $1")).
-		WithArgs(int64(123)).WillReturnRows(rows)
+	rows := sqlmock.NewRows([]string{"id", "tg_name", "tg_id", "is_blocked", "created_at", "updated_at"}).
+		AddRow(1, "test", 123, false, now, now)
 
-	emp, err := repo.GetEmployeeByTGID(123)
+	mock.ExpectQuery(regexp.QuoteMeta(
+		"SELECT id, tg_name, tg_id, is_blocked, created_at, updated_at FROM employee WHERE tg_id = $1")).
+		WithArgs(int64(123)).
+		WillReturnRows(rows)
+
+	emp, err := repo.GetByTGID(ctx, 123)
 	assert.NoError(t, err)
 	assert.NotNil(t, emp)
 	assert.Equal(t, int64(123), emp.TGID)
@@ -104,17 +124,21 @@ func TestGetEmployeeByTGID(t *testing.T) {
 }
 
 func TestGetEmployeesByIDs(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
+
+	repo := NewEmployeeRepositoryPostgres(db)
 
 	now := time.Now()
 	rows := sqlmock.NewRows([]string{"id", "tg_name", "tg_id", "created_at", "is_blocked"}).
 		AddRow(1, "test1", 123, now, false).
 		AddRow(2, "test2", 456, now, true)
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, tg_name, tg_id, created_at, is_blocked FROM employees WHERE tg_id = ANY($1)")).
-		WithArgs(sqlmock.AnyArg()).WillReturnRows(rows)
+
+	mock.ExpectQuery(regexp.QuoteMeta(
+		"SELECT id, tg_name, tg_id, created_at, is_blocked FROM employee WHERE tg_id = ANY($1)")).
+		WithArgs(pq.Array([]int64{123, 456})).
+		WillReturnRows(rows)
 
 	emps, err := repo.GetEmployeesByIDs([]int64{123, 456})
 	assert.NoError(t, err)
@@ -122,17 +146,21 @@ func TestGetEmployeesByIDs(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestUpdateEmployeeRequestStatus(t *testing.T) {
-	db, mock, _ := sqlmock.New()
+func TestUpdateStatus(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	assert.NoError(t, err)
 	defer db.Close()
-	cfg := &config.Config{Postgres: config.PostgresConfig{Host: "localhost", Port: 5432, DBName: "testdb", User: "testuser", Password: "testpass"}}
-	repo := NewEmployeeRepositoryPostgres(cfg)
 
-	mock.ExpectExec(regexp.QuoteMeta("UPDATE employee_requests SET status = $1 WHERE id = $2")).
-		WithArgs("Approved", 1).
+	repo := NewEmployeeRepositoryPostgres(db)
+	ctx := context.Background()
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta("UPDATE employee_requests SET status = $1 WHERE tg_id = $2")).
+		WithArgs("Approved", int64(123)).
 		WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectCommit()
 
-	err := repo.UpdateEmployeeRequestStatus(1, "Approved")
+	err = repo.UpdateStatus(ctx, 123, Approved)
 	assert.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

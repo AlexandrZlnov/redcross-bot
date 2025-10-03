@@ -86,7 +86,7 @@ func TestAuthService(t *testing.T) {
 			return
 		}
 
-		newTokens, err := service.RefreshToken(ctx, "testuser", tokens.RefreshToken)
+		newTokens, err := service.RefreshAccessToken(ctx, "testuser", tokens.RefreshToken)
 		assert.NoError(t, err)
 		assert.NotEmpty(t, newTokens.AccessToken)
 		assert.NotEmpty(t, newTokens.RefreshToken)
