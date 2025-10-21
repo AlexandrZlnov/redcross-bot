@@ -6,8 +6,6 @@ COPY go.mod go.sum ./
 
 RUN go mod download
 
-RUN go install github.com/pressly/goose/v3/cmd/goose@latest
-
 COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /bin/rrc-bot ./cmd/rrc-bot
@@ -24,7 +22,11 @@ WORKDIR /rrc-bot-app
 
 COPY --from=builder /bin/rrc-bot /usr/local/bin/start-bot
 
-COPY --from=builder /go/bin/goose /usr/local/bin/goose
+COPY entrypoint.sh /entrypoint.sh
+
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]
 
 COPY --from=builder /build/app/ /rrc-bot-app/app/
 

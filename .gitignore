@@ -12,3 +12,7 @@ frontend/.idea/
 # Правила для переменных окружения
 .env.local
 .env.prod
+
+# docker secrets
+/secrets/*
+!/secrets/.gitkeep

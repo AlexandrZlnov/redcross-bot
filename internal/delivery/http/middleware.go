@@ -38,6 +38,8 @@ func (h *BlockHandler) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if h.jwtSecret == "" {
 			respondWithError(w, http.StatusInternalServerError, "Auth not configured")
+
+			return
 		}
 
 		authHeader := r.Header.Get("Authorization")

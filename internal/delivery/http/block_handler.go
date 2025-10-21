@@ -18,8 +18,11 @@ type BlockHandler struct {
 	jwtSecret string
 }
 
-func NewMenuBlockHandler(uc d.BlockUseCase, cfg config.AuthConfig) *BlockHandler {
-	return &BlockHandler{uc: uc, jwtSecret: cfg.JWTSecret}
+func NewMenuBlockHandler(uc d.BlockUseCase, sc s.SearchUseCase, cfg config.AuthConfig) *BlockHandler {
+	return &BlockHandler{
+		uc:        uc,
+		sc:        sc,
+		jwtSecret: cfg.JWTSecret}
 }
 
 func (h *BlockHandler) GetAllMenuBlocks(w http.ResponseWriter, r *http.Request) {

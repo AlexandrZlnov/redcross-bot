@@ -92,7 +92,7 @@ func main() {
 
 	repo := menurepo.NewPostgresMenuBlockRepository(db)
 	useCase := menucase.NewMenuBlockUseCase(repo)
-	handler := dh.NewMenuBlockHandler(useCase, cfg.Auth)
+	handler := dh.NewMenuBlockHandler(useCase, searchServ, cfg.Auth)
 	mux = dh.SetupRouter(mux, handler)
 
 	// auth part
